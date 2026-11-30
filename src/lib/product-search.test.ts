@@ -16,3 +16,22 @@ test("one typo is tolerated in longer words", () => assert.ok(scoreProductSearch
 test("sizes must match exactly", () => assert.equal(scoreProductSearch(softener, "softener 5l"), null));
 test("product name ranks above category-only match", () => assert.ok(scoreProductSearch(softener, "softener")!.score > scoreProductSearch(softener, "laundry")!.score));
 test("a bare number matches the size it starts, not a different size", () => { const dylon = { name: "Dylon Colour Catcher 52 Sheets" }; assert.ok(scoreProductSearch(dylon, "colour catcher 52")); assert.equal(scoreProductSearch(dylon, "5"), null); });
+
+// Shoppers type "ariel 33 pods"; the catalogue may call the same pack 33 pods, pcs, washes, count or just "33".
+test("pack sizes match whatever unit the catalogue uses, in any word order", () => {
+  const labels = ["33 Pods", "33 pcs", "33 washes", "33-pack", "33 Count", "33", "33pods"];
+  for (const label of labels) {
+    const p = { name: "Ariel Pods", brand: "Ariel", variants: [{ id: "v33", variant_type: "Size", variant_value: label }] };
+    for (const q of ["ariel 33 pods", "ariel pods 33", "33 pods", "ariel 33pcs", "ariel 33 wash"]) assert.equal(scoreProductSearch(p, q)?.variantId, "v33", `${q} should find "${label}"`);
+  }
+});
+test("pack size in the product name or size label is found too", () => {
+  assert.ok(scoreProductSearch({ name: "Ariel 3in1 Pods 33 Pack", brand: "Ariel" }, "ariel 33 pods"));
+  assert.ok(scoreProductSearch({ name: "Ariel Detergent", brand: "Ariel", size_label: "33 wash pods" }, "ariel 33 pods"));
+});
+test("a different pack count does not match", () => assert.equal(scoreProductSearch({ name: "Ariel Pods", brand: "Ariel", variants: [{ variant_value: "12 Pods" }] }, "ariel 33 pods"), null));
+test("pods rank above a same-count liquid when the shopper asks for pods", () => {
+  const pods = { name: "Ariel Pods", brand: "Ariel", variants: [{ id: "p", variant_value: "33 pcs" }] };
+  const liquid = { name: "Ariel Liquid", brand: "Ariel", variants: [{ id: "l", variant_value: "33 washes" }] };
+  assert.ok(scoreProductSearch(pods, "ariel 33 pods")!.score > scoreProductSearch(liquid, "ariel 33 pods")!.score);
+});
