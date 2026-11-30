@@ -8,7 +8,7 @@ import { z } from "zod";
 import { AdminCard, PageHeading, StatusBadge } from "@/components/admin/admin-shell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ORDER_STATUSES, listOrders } from "@/lib/admin.functions";
+import { ORDER_STATUSES, isCashDue, listOrders } from "@/lib/admin.functions";
 import { money } from "@/lib/storefront";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +36,7 @@ function OrdersPage() {
       <AdminCard className="p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {["all", ...ORDER_STATUSES].map((value) => (
+            {["all", "cash-due", ...ORDER_STATUSES].map((value) => (
               <button
                 key={value}
                 type="button"
@@ -46,7 +46,7 @@ function OrdersPage() {
                   status === value ? "border-accent text-accent" : "border-border text-foreground/70 hover:text-foreground",
                 )}
               >
-                {value}
+                {value === "cash-due" ? "Cash due" : value}
               </button>
             ))}
           </div>
@@ -90,7 +90,7 @@ function OrdersPage() {
                       <div className="text-xs text-muted-foreground">{order.customer?.phone}</div>
                     </td>
                     <td className="py-2.5 pr-3 uppercase text-xs">
-                      {order.payment_provider === "mpesa_till" ? "mpesa till" : order.payment_method} · <StatusBadge status={order.payment_status} />
+                      {order.payment_provider === "mpesa_till" ? "mpesa till" : order.payment_method} · {isCashDue(order) ? <span className="inline-flex rounded-full bg-status-pending/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-status-pending">Collect cash</span> : <StatusBadge status={order.payment_status} />}
                     </td>
                     <td className="py-2.5 pr-3">{money(Number(order.total))}</td>
                     <td className="py-2.5">
