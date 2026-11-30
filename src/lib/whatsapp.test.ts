@@ -21,12 +21,12 @@ test("store number 0794966965 becomes web and direct-app chat links", () => {
   assert.equal(whatsappLink("0794966965"), "https://wa.me/254794966965");
   assert.equal(whatsappAppLink("0794966965"), "whatsapp://send?phone=254794966965");
   assert.equal(
-    whatsappLink("0794966965", "Hello Scentlyn, I'd like to ask about your products."),
-    "https://wa.me/254794966965?text=Hello%20Scentlyn%2C%20I'd%20like%20to%20ask%20about%20your%20products.",
+    whatsappLink("0794966965", "Hello, I’d like to make an enquiry about some products."),
+    "https://wa.me/254794966965?text=Hello%2C%20I%E2%80%99d%20like%20to%20make%20an%20enquiry%20about%20some%20products.",
   );
   assert.equal(
-    whatsappAppLink("0794966965", "Hello Scentlyn, I'd like to ask about your products."),
-    "whatsapp://send?phone=254794966965&text=Hello%20Scentlyn%2C%20I'd%20like%20to%20ask%20about%20your%20products.",
+    whatsappAppLink("0794966965", "Hello, I’d like to make an enquiry about some products."),
+    "whatsapp://send?phone=254794966965&text=Hello%2C%20I%E2%80%99d%20like%20to%20make%20an%20enquiry%20about%20some%20products.",
   );
 });
 
@@ -39,7 +39,7 @@ test("product chat message names the product and its chosen option", () => {
     productWhatsappMessage("Lenor Spring Awakening", null),
     "Hello Scentlyn, I'd like to ask about Lenor Spring Awakening.",
   );
-  assert.equal(DEFAULT_WHATSAPP_MESSAGE, "Hello Scentlyn, I'd like to ask about your products.");
+  assert.equal(DEFAULT_WHATSAPP_MESSAGE, "Hello, I’d like to make an enquiry about some products.");
 });
 
 test("phone presses use the direct app link and desktop uses the web link", () => {
