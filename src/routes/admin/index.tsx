@@ -17,6 +17,7 @@ function OverviewPage() {
   const stats = [
     { label: "Orders today", value: data ? String(data.ordersToday) : "", icon: ShoppingCart },
     { label: "Revenue today", value: data ? money(data.revenueToday) : "", icon: Banknote },
+    { label: "Cash to collect", value: data ? money(data.cashToCollect) : "", icon: Banknote, hint: data && data.cashOrdersCount ? `${data.cashOrdersCount} order${data.cashOrdersCount === 1 ? "" : "s"}` : "", href: "/admin/orders?status=cash-due" },
     { label: "Pending fulfilment", value: data ? String(data.pendingFulfilment) : "", icon: PackageCheck },
     { label: "Low-stock items", value: data ? String(data.lowStockCount) : "", icon: AlertTriangle },
   ];
@@ -24,16 +25,20 @@ function OverviewPage() {
   return (
     <>
       <PageHeading title="Overview" description="Today at a glance." />
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <AdminCard key={stat.label} className="p-4">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {stat.label}
-              <stat.icon className="size-4" />
-            </div>
-            {isLoading ? <Skeleton className="mt-3 h-8 w-20" /> : <div className="mt-2 text-2xl font-bold">{stat.value}</div>}
-          </AdminCard>
-        ))}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+        {stats.map((stat) => {
+          const card = (
+            <AdminCard key={stat.label} className="h-full p-4">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                {stat.label}
+                <stat.icon className="size-4" />
+              </div>
+              {isLoading ? <Skeleton className="mt-3 h-8 w-20" /> : <div className="mt-2 text-2xl font-bold">{stat.value}</div>}
+              {stat.hint ? <p className="mt-1 text-xs text-muted-foreground">{stat.hint}</p> : null}
+            </AdminCard>
+          );
+          return stat.href ? <Link key={stat.label} to="/admin/orders" search={{ status: "cash-due" }} className="block">{card}</Link> : card;
+        })}
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
