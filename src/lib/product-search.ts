@@ -18,8 +18,11 @@ const UNIT_ALIASES: [RegExp, string][] = [
   [/^(wash|washes|load|loads)$/, "wash"],
   [/^(pod|pods|capsule|capsules)$/, "pod"],
   [/^(sheet|sheets)$/, "sheet"],
-  [/^(pc|pcs|piece|pieces|pack|packs)$/, "pack"],
+  [/^(pc|pcs|piece|pieces|pack|packs|count|ct|cts|tab|tabs|tablet|tablets)$/, "pack"],
 ];
+/** Pack-size units shoppers use interchangeably: "33 pods", "33 washes", "33 pcs", "33-pack" and "33 count" all mean the same pack. */
+const COUNT_UNITS = new Set(["wash", "pod", "sheet", "pack"]);
+const countUnit = (u: string) => (COUNT_UNITS.has(u) ? "ct" : u);
 const unit = (u: string) => UNIT_ALIASES.find(([re]) => re.test(u))?.[1] ?? u;
 
 /** Lower-cases, joins numbers to units ("1 litre" → "1l", "pack of 6" → "6pack") and splits into tokens. */
@@ -30,9 +33,9 @@ export function tokenize(text: string): string[] {
   for (let i = 0; i < raw.length; i++) {
     const t = raw[i]!;
     const glued = /^(\d+(?:\.\d+)?)([a-z]+)$/.exec(t);
-    if (glued) { out.push(`${Number(glued[1])}${unit(glued[2]!)}`); continue; }
+    if (glued) { out.push(`${Number(glued[1])}${countUnit(unit(glued[2]!))}`); continue; }
     const next = raw[i + 1];
-    if (/^\d+(?:\.\d+)?$/.test(t) && next && /^[a-z]+$/.test(next) && UNIT_ALIASES.some(([re]) => re.test(next))) { out.push(`${Number(t)}${unit(next)}`); i++; continue; }
+    if (/^\d+(?:\.\d+)?$/.test(t) && next && /^[a-z]+$/.test(next) && UNIT_ALIASES.some(([re]) => re.test(next))) { out.push(`${Number(t)}${countUnit(unit(next))}`); i++; continue; }
     out.push(/^[a-z]+$/.test(t) ? unit(t) : t);
   }
   return out;
@@ -52,8 +55,11 @@ function within1(a: string, b: string): boolean {
 function tokenHit(q: string, field: string[]): boolean {
   const isSize = /^\d/.test(q);
   const bareNumber = /^\d+(?:\.\d+)?$/.test(q);
-  return field.some((f) => f === q || (bareNumber && f.startsWith(q) && /^[a-z]/.test(f.slice(q.length))) || (!isSize && f.startsWith(q)) || (!isSize && q.length >= 5 && within1(q, f)));
+  const bareCount = /^\d+(?:\.\d+)?ct$/.test(q) ? q.slice(0, -2) : null;
+  return field.some((f) => f === q || (bareCount !== null && f === bareCount) || (bareNumber && f.startsWith(q) && /^[a-z]/.test(f.slice(q.length))) || (!isSize && f.startsWith(q)) || (!isSize && q.length >= 5 && within1(q, f)));
 }
+
+const unitWords = (text: string) => new Set(text.toLowerCase().split(/[^a-z]+/).filter(Boolean).map(unit).filter((w) => COUNT_UNITS.has(w)));
 
 export type SearchMatch = { score: number; variantId: string | null; variantLabel: string | null; price: number | null };
 
@@ -66,6 +72,8 @@ export function scoreProductSearch(product: SearchProduct, query: string, catego
   const other = tokenize([product.brand, product.description, product.subcategory, product.category?.name, product.category?.slug,
     ...(product.category_slugs ?? []), ...categories.filter((c) => product.category_slugs?.includes(c.slug)).map((c) => c.name)].filter(Boolean).join(" "));
   const variants = (product.variants ?? []).map((v) => ({ v, tokens: tokenize(`${v.variant_type ?? ""} ${v.variant_value}`) }));
+  const queryUnits = unitWords(query);
+  const productUnits = unitWords([product.name, product.size_label, product.subcategory].filter(Boolean).join(" "));
   let best: SearchMatch | null = null;
   for (const cand of [null, ...variants]) {
     let score = 0;
@@ -80,6 +88,7 @@ export function scoreProductSearch(product: SearchProduct, query: string, catego
     }
     if (!ok) continue;
     if (terms.join(" ") === name.join(" ")) score += 20;
+    if (queryUnits.size && [...queryUnits].some((w) => productUnits.has(w) || (cand && unitWords(cand.v.variant_value).has(w)))) score += 4;
     const m: SearchMatch = cand && variantHits
       ? { score, variantId: cand.v.id ?? null, variantLabel: cand.v.variant_value, price: cand.v.price_override ?? null }
       : { score, variantId: null, variantLabel: null, price: null };
