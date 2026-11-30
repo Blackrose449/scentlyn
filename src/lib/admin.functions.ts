@@ -21,6 +21,10 @@ export type AdminOrderRow = Database["public"]["Tables"]["orders"]["Row"] & {
 export const ORDER_STATUSES = ["pending", "paid", "packing", "delivered", "cancelled"] as const;
 export const LOW_STOCK_THRESHOLD = 8;
 
+/** Cash-on-delivery orders that are still live and whose money has not been collected yet. */
+export const isCashDue = (order: { payment_method: string; payment_status: string; status: string }) =>
+  order.payment_method === "cod" && order.payment_status !== "paid" && order.status !== "cancelled";
+
 const productSelect =
   "*,category:categories(id,name,slug),images:product_images(id,url,display_order),variants:product_variants(*)";
 const orderSelect =
@@ -101,6 +105,8 @@ export const getOverview = createServerFn({ method: "GET" })
       revenueToday: todays
         .filter((order) => order.payment_status === "paid")
         .reduce((sum, order) => sum + Number(order.total), 0),
+      cashToCollect: orders.filter(isCashDue).reduce((sum, order) => sum + Number(order.total), 0),
+      cashOrdersCount: orders.filter(isCashDue).length,
       pendingFulfilment: orders.filter((order) => order.status === "paid" || order.status === "packing").length,
       lowStockCount: lowStock.length,
       recentOrders: orders.slice(0, 8),
@@ -118,10 +124,12 @@ export const listOrders = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     let query = context.supabase.from("orders").select(orderSelect).order("created_at", { ascending: false }).limit(300);
-    if (data.status && data.status !== "all") query = query.eq("status", data.status);
+    const cashDue = data.status === "cash-due";
+    if (data.status && data.status !== "all" && !cashDue) query = query.eq("status", data.status);
     const { data: rows, error } = await query;
     if (error) throw error;
     let orders = (rows ?? []) as unknown as AdminOrderRow[];
+    if (cashDue) orders = orders.filter(isCashDue);
     const term = data.search?.trim().toLowerCase();
     if (term) {
       orders = orders.filter(
@@ -167,6 +175,57 @@ export const updateOrder = createServerFn({ method: "POST" })
     const { data: order, error } = await context.supabase
       .from("orders")
       .update(patch)
+      .eq("id", data.orderId)
+      .select(orderSelect)
+      .maybeSingle();
+    if (error) throw error;
+    return (order as unknown as AdminOrderRow | null) ?? null;
+  });
+
+/**
+ * Cash on delivery: the rider hands over the money, the admin confirms it once.
+ * Marks the order paid + delivered and keeps an audit trail in payment_meta
+ * (amount received, who collected it, when) — no schema change needed.
+ */
+export const confirmCashPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        orderId: z.string().uuid(),
+        amountReceived: z.number().min(0).max(10_000_000),
+        collectedBy: z.string().trim().max(60).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: existing, error: readError } = await context.supabase
+      .from("orders")
+      .select("id,total,payment_method,payment_status,status,payment_meta")
+      .eq("id", data.orderId)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!existing) throw new Error("Order not found");
+    if (existing.payment_method !== "cod") throw new Error("This order is not cash on delivery");
+    if (existing.status === "cancelled") throw new Error("This order was cancelled");
+    if (existing.payment_status === "paid") throw new Error("Cash was already confirmed for this order");
+
+    const meta = (existing.payment_meta && typeof existing.payment_meta === "object" && !Array.isArray(existing.payment_meta)
+      ? existing.payment_meta
+      : {}) as Record<string, Json>;
+    const expected = Number(existing.total);
+    const cash: Record<string, Json> = {
+      received: data.amountReceived,
+      expected,
+      difference: Math.round((data.amountReceived - expected) * 100) / 100,
+      collected_by: data.collectedBy || null,
+      collected_at: new Date().toISOString(),
+      confirmed_by: context.userId,
+    };
+    const { data: order, error } = await context.supabase
+      .from("orders")
+      .update({ payment_status: "paid", status: "delivered", payment_meta: { ...meta, cash } as Json })
       .eq("id", data.orderId)
       .select(orderSelect)
       .maybeSingle();
