@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Banknote, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -17,8 +17,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ORDER_STATUSES, getOrderDetail, updateOrder, type AdminOrderRow } from "@/lib/admin.functions";
+import { ORDER_STATUSES, confirmCashPayment, getOrderDetail, isCashDue, updateOrder, type AdminOrderRow } from "@/lib/admin.functions";
 import { money } from "@/lib/storefront";
 
 export const Route = createFileRoute("/admin/orders/$orderId")({ head: () => ({ meta: [{ title: "Order details — Scentlyn admin" }, { name: "description", content: "Manage fulfilment and payment for a Scentlyn order." }, { property: "og:title", content: "Order details — Scentlyn admin" }, { property: "og:description", content: "Manage fulfilment and payment for a Scentlyn order." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }), component: OrderDetailPage });
@@ -31,8 +32,11 @@ function OrderDetailPage() {
   const queryClient = useQueryClient();
   const detailFn = useServerFn(getOrderDetail);
   const updateFn = useServerFn(updateOrder);
+  const cashFn = useServerFn(confirmCashPayment);
   const key = ["admin", "order", orderId];
   const { data: order, isLoading } = useQuery({ queryKey: key, queryFn: () => detailFn({ data: { orderId } }) });
+  const [amount, setAmount] = useState("");
+  const [collector, setCollector] = useState("");
   const [confirm, setConfirm] = useState<null | { title: string; body: string; patch: Patch }>(null);
 
   const mutation = useMutation({
@@ -51,6 +55,13 @@ function OrderDetailPage() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
+  });
+
+  const cashMutation = useMutation({
+    mutationFn: (input: { amountReceived: number; collectedBy?: string }) => cashFn({ data: { orderId, ...input } }),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not confirm cash"),
+    onSuccess: () => toast.success("Cash recorded — order marked paid and delivered"),
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ["admin"] }); },
   });
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;
@@ -96,6 +107,34 @@ function OrderDetailPage() {
         </AdminCard>
 
         <div className="space-y-6">
+          {order.payment_method === "cod" ? (
+            <AdminCard className={isCashDue(order) ? "border-status-pending" : ""}>
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold"><Banknote className="size-4" /> Cash on delivery</h2>
+              {order.payment_status === "paid" ? (
+                <CashReceipt order={order} />
+              ) : order.status === "cancelled" ? (
+                <p className="text-sm text-muted-foreground">Order cancelled — no cash to collect.</p>
+              ) : (
+                <>
+                  <p className="text-sm">Collect <strong>{money(Number(order.total))}</strong> from the customer at the door.</p>
+                  <div className="mt-3 grid gap-2">
+                    <label className="text-xs text-muted-foreground" htmlFor="cash-received">Amount received (KES)</label>
+                    <Input id="cash-received" name="cashReceived" type="number" inputMode="decimal" min={0} placeholder={String(Number(order.total))} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                    <label className="text-xs text-muted-foreground" htmlFor="cash-collector">Collected by (rider / staff, optional)</label>
+                    <Input id="cash-collector" name="cashCollector" maxLength={60} value={collector} onChange={(e) => setCollector(e.target.value)} />
+                  </div>
+                  <Button
+                    className="mt-4 w-full"
+                    disabled={cashMutation.isPending}
+                    onClick={() => cashMutation.mutate({ amountReceived: amount.trim() === "" ? Number(order.total) : Number(amount), ...(collector.trim() ? { collectedBy: collector.trim() } : {}) })}
+                  >
+                    {cashMutation.isPending ? <Loader2 className="animate-spin" /> : null}Cash received · mark delivered
+                  </Button>
+                </>
+              )}
+            </AdminCard>
+          ) : null}
+
           <AdminCard>
             <h2 className="mb-3 text-base font-bold">Update status</h2>
             <div className="flex flex-wrap gap-2">
@@ -138,7 +177,7 @@ function OrderDetailPage() {
               {order.mpesa_receipt_number ? <div className="flex justify-between"><dt>M-Pesa receipt</dt><dd>{order.mpesa_receipt_number}</dd></div> : null}
               {order.payment_reference ? <div className="flex justify-between gap-3"><dt>Reference</dt><dd className="truncate">{order.payment_reference}</dd></div> : null}
             </dl>
-            {order.payment_status !== "paid" ? (
+            {order.payment_status !== "paid" && order.payment_method !== "cod" ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -189,5 +228,20 @@ function OrderDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+function CashReceipt({ order }: { order: AdminOrderRow }) {
+  const meta = (order.payment_meta ?? {}) as { cash?: { received?: number; difference?: number; collected_by?: string | null; collected_at?: string } };
+  const cash = meta.cash;
+  if (!cash) return <p className="text-sm">Marked as paid.</p>;
+  const diff = Number(cash.difference ?? 0);
+  return (
+    <dl className="space-y-1.5 text-sm">
+      <div className="flex justify-between"><dt>Cash received</dt><dd className="font-semibold">{money(Number(cash.received ?? 0))}</dd></div>
+      {diff !== 0 ? <div className="flex justify-between text-destructive"><dt>{diff < 0 ? "Short by" : "Over by"}</dt><dd className="font-semibold">{money(Math.abs(diff))}</dd></div> : null}
+      {cash.collected_by ? <div className="flex justify-between"><dt>Collected by</dt><dd>{cash.collected_by}</dd></div> : null}
+      {cash.collected_at ? <div className="flex justify-between"><dt>When</dt><dd>{new Date(cash.collected_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</dd></div> : null}
+    </dl>
   );
 }
