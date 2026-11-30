@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { Menu, Search, UserRound, Truck, ShieldCheck, CreditCard, Instagram, Facebook, MessageCircle, X } from "lucide-react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Menu, Search, Truck, ShieldCheck, CreditCard, Instagram, Facebook, MessageCircle, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shellQuery } from "@/lib/storefront-queries";
 import { activeCategories, FALLBACK_CATEGORIES, settingText, type CategoryLink } from "@/lib/storefront";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useCart } from "@/lib/cart";
 import cartIconUrl from "@/assets/scentlyn-cart-icon.webp";
 import { SITE_DESCRIPTION } from "@/lib/site-identity";
@@ -20,40 +21,62 @@ function useCategoryLinks(): CategoryLink[] {
   return FALLBACK_CATEGORIES;
 }
 
+/** One search for the whole site: opens under the header, results always land on /category/all?q=… */
+function HeaderSearch({ onDone }: { onDone: () => void }) {
+  const navigate = useNavigate();
+  const current = useSearch({ strict: false }) as { q?: string };
+  const [value, setValue] = useState(current.q ?? "");
+  return <form role="search" className="border-b border-border bg-secondary px-4 pb-3" onSubmit={(event) => {
+    event.preventDefault();
+    void navigate({ to: "/category/$slug", params: { slug: "all" }, search: { sort: "featured", q: value.trim() || undefined } });
+    onDone();
+  }}>
+    <div className="mx-auto flex max-w-7xl items-center gap-2">
+      <label htmlFor="header-search" className="sr-only">Search products</label>
+      <Input id="header-search" name="headerSearch" type="search" autoFocus value={value} onChange={(event) => setValue(event.target.value)} placeholder="Search products, brands, sizes" className="h-10 flex-1 bg-card"/>
+      <Button type="submit" size="sm" className="h-10">Search</Button>
+      <Button type="button" variant="ghost" size="icon" aria-label="Close search" onClick={onDone}><X/></Button>
+    </div>
+  </form>;
+}
+
 export function StoreHeader() {
   const { count } = useCart();
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const links = useCategoryLinks();
   return <>
     <div className="bg-primary text-primary-foreground">
-      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-2 px-4 py-2 text-center text-[10px] font-semibold uppercase sm:text-xs">
-        <span className="flex items-center justify-center gap-1.5"><Truck className="size-3.5"/>Delivery across Kenya</span>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2 text-[10px] font-semibold uppercase sm:grid sm:grid-cols-3 sm:text-xs">
+        <span className="flex items-center gap-1.5 whitespace-nowrap sm:justify-start"><Truck className="size-3.5"/>Delivery across Kenya</span>
         <span className="hidden items-center justify-center gap-1.5 sm:flex"><ShieldCheck className="size-3.5"/>100% original products</span>
-        <span className="col-start-3 flex items-center justify-center gap-1.5"><CreditCard className="size-3.5"/>Secure payments</span>
+        <span className="flex items-center gap-1.5 whitespace-nowrap sm:justify-end"><CreditCard className="size-3.5"/>Secure payments</span>
       </div>
     </div>
     <header className="border-b border-border bg-secondary">
-      <div className="mx-auto grid h-24 max-w-7xl grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-2 px-4 lg:h-28 lg:grid-cols-[17rem_minmax(0,1fr)_14rem]">
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu/></Button>
-        <Link to="/" className="justify-self-center font-display text-6xl font-semibold text-primary lg:justify-self-start lg:text-7xl">Scentlyn</Link>
+      {/* Mobile: menu | logo | search + cart, equal side columns so the logo is truly centred. */}
+      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-4 lg:h-28 lg:grid-cols-[17rem_minmax(0,1fr)_14rem]">
+        <Button variant="ghost" size="icon" className="justify-self-start lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu/></Button>
+        <Link to="/" className="justify-self-center font-display text-4xl font-semibold leading-none text-primary sm:text-5xl lg:justify-self-start lg:text-7xl">Scentlyn</Link>
         <nav className="hidden items-center justify-center gap-9 lg:flex" aria-label="Main navigation">
           {links.map((link) => <Link key={link.slug} to="/category/$slug" params={{slug:link.slug}} search={{sort:"featured"}} className="text-xs font-bold uppercase text-primary transition-colors hover:text-accent" activeProps={{className:"text-accent"}}>{link.name}</Link>)}
         </nav>
         <div className="flex items-center justify-end gap-0.5">
-          <Button variant="ghost" size="icon" aria-label="Search products" asChild><Link to="/category/$slug" params={{slug:"all"}} search={{sort:"featured",q:""}}><Search/></Link></Button>
-          <Button variant="ghost" size="icon" aria-label="Account" className="hidden sm:inline-flex"><UserRound/></Button>
+          <Button variant="ghost" size="icon" aria-label="Search products" aria-expanded={searching} onClick={() => setSearching((v) => !v)}><Search/></Button>
           <Button variant="ghost" size="icon" aria-label={`Cart with ${count} items`} asChild className="relative">
-            <Link to="/cart"><img src={cartIcon.url} alt="" aria-hidden="true" className="size-7 object-contain"/>{count > 0 && <span className="absolute right-0 top-0 grid size-4 place-items-center rounded-full bg-accent text-[9px] font-bold text-accent-foreground">{count > 9 ? "9+" : count}</span>}</Link>
+            <Link to="/cart"><img src={cartIcon.url} alt="" aria-hidden="true" className="size-6 object-contain"/>{count > 0 && <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-accent text-[9px] font-bold text-accent-foreground">{count > 9 ? "9+" : count}</span>}</Link>
           </Button>
         </div>
       </div>
+      {searching && <HeaderSearch onDone={() => setSearching(false)}/>}
     </header>
     {open && <div className="fixed inset-0 z-50 bg-foreground/30 lg:hidden" onClick={() => setOpen(false)}>
       <aside className="h-full w-[82%] max-w-xs bg-secondary p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between"><span className="font-display text-4xl font-semibold">Scentlyn</span><Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu"><X/></Button></div>
-        <nav className="mt-10 grid gap-1" aria-label="Mobile navigation">
-          {links.map((link) => <Link key={link.slug} to="/category/$slug" params={{slug:link.slug}} search={{sort:"featured"}} onClick={() => setOpen(false)} className="border-b border-border py-4 font-display text-2xl">{link.name}</Link>)}
-          <Link to="/cart" onClick={() => setOpen(false)} className="border-b border-border py-4 font-display text-2xl">Your cart ({count})</Link>
+        <nav className="mt-8 grid gap-1" aria-label="Mobile navigation">
+          <Link to="/category/$slug" params={{slug:"all"}} search={{sort:"featured"}} onClick={() => setOpen(false)} className="border-b border-border py-3.5 font-display text-2xl">All products</Link>
+          {links.map((link) => <Link key={link.slug} to="/category/$slug" params={{slug:link.slug}} search={{sort:"featured"}} onClick={() => setOpen(false)} className="border-b border-border py-3.5 font-display text-2xl">{link.name}</Link>)}
+          <Link to="/our-story" onClick={() => setOpen(false)} className="py-3.5 font-display text-2xl">Our story</Link>
         </nav>
       </aside>
     </div>}
