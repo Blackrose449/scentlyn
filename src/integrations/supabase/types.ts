@@ -21,6 +21,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -46,6 +47,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -76,6 +78,7 @@ export type Database = {
           id: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -101,6 +104,7 @@ export type Database = {
           updated_at: string
           zone_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivery_fee?: number
@@ -132,6 +136,7 @@ export type Database = {
           variant_id: string | null
           variant_label: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -192,7 +197,7 @@ export type Database = {
           mpesa_merchant_request_id: string | null
           mpesa_receipt_number: string | null
           order_number: string
-          payment_meta: Json
+          payment_meta: NonNullable<Json>
           payment_method: string
           payment_provider: string | null
           payment_reference: string | null
@@ -202,6 +207,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -213,7 +219,7 @@ export type Database = {
           mpesa_merchant_request_id?: string | null
           mpesa_receipt_number?: string | null
           order_number?: string
-          payment_meta?: Json
+          payment_meta?: NonNullable<Json>
           payment_method?: string
           payment_provider?: string | null
           payment_reference?: string | null
@@ -234,7 +240,7 @@ export type Database = {
           mpesa_merchant_request_id?: string | null
           mpesa_receipt_number?: string | null
           order_number?: string
-          payment_meta?: Json
+          payment_meta?: NonNullable<Json>
           payment_method?: string
           payment_provider?: string | null
           payment_reference?: string | null
@@ -269,6 +275,7 @@ export type Database = {
           product_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -302,6 +309,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -341,6 +349,7 @@ export type Database = {
           variant_type: string
           variant_value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -394,6 +403,7 @@ export type Database = {
           subcategory: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           base_price?: number
@@ -446,21 +456,22 @@ export type Database = {
           id: string
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           created_at?: string
           id?: string
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -469,8 +480,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_exists: { Args: never; Returns: boolean }
-      claim_first_admin: { Args: never; Returns: boolean }
+      admin_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
+      claim_first_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       create_checkout_order: {
         Args: {
           p_checkout_key: string
