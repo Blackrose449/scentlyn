@@ -39,3 +39,8 @@ export function buildOptions(product: StoreProduct): Option[] {
 }
 
 export const stockLabel = (stock: number) => (stock > 0 ? "In stock" : "Out of stock");
+
+/** Products without options are sold against their own inventory, never unlimited stock. */
+export function optionStock(product: Pick<StoreProduct, "stock_quantity">, option: Option | null): number {
+  return option?.stock ?? product.stock_quantity ?? 0;
+}

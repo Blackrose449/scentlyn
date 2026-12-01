@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ProductCard } from "@/components/storefront/product-card";
 import { type StoreProduct } from "@/lib/storefront.functions";
 import { productQuery, relatedQuery, seedProductQuery } from "@/lib/storefront-queries";
-import { buildOptions, baseInfo, stockLabel, type Option } from "@/components/storefront/variant-showcase";
+import { buildOptions, baseInfo, stockLabel, optionStock, type Option } from "@/components/storefront/variant-showcase";
 import { money, productPath, rememberShopPage } from "@/lib/storefront";
 import { BackToShopLink } from "@/components/storefront/back-to-shop";
 import { useCart } from "@/lib/cart";
@@ -45,13 +45,16 @@ function ProductView({product}:{product:StoreProduct}){
   useEffect(()=>{rememberShopPage({kind:"product",slug:productPath(product)})},[product.id,product.name]);
   const addOption=(option:Option|null,qty:number)=>{
     if(options.length&&!option)return;
+    const stock=optionStock(product,option);
+    if(stock<=0||!Number.isInteger(qty)||qty<1||qty>stock)return;
     const variant=option?.variantId?product.variants.find((v)=>v.id===option.variantId)??null:null;
-    cart.addItem({productId:product.id,productSlug:productPath(product),name:displayName,brand:product.brand,image:option?.image??product.images[0]?.url??null,variantId:variant?.id??null,variantLabel:option?(variant?`${variant.variant_type}: ${variant.variant_value}`:`${size??"Standard"}`):null,price:option?.price??product.base_price,quantity:qty,maxQuantity:option?option.stock:null});
+    cart.addItem({productId:product.id,productSlug:productPath(product),name:displayName,brand:product.brand,image:option?.image??product.images[0]?.url??null,variantId:variant?.id??null,variantLabel:option?(variant?`${variant.variant_type}: ${variant.variant_value}`:`${size??"Standard"}`):null,price:option?.price??product.base_price,quantity:qty,maxQuantity:stock});
     setAdded(option?.id??"base");window.setTimeout(()=>setAdded(null),1600);
   };
   const single=options[0]??null;
   const mainImage=single?.image??product.images[0]?.url??undefined;
-  const singleStock=single?single.stock>0:true;
+  const singleQuantity=optionStock(product,single);
+  const singleStock=singleQuantity>0;
   return <div className="mx-auto max-w-7xl overflow-x-clip px-4 py-4 sm:px-6 sm:py-8">
     <nav className="text-xs text-muted-foreground"><Link to="/">Home</Link> / {product.category&&<><Link to="/category/$slug" params={{slug:product.category.slug}} search={{sort:"featured"}}>{product.category.name}</Link> / </>}{displayName}</nav>
 
@@ -84,9 +87,9 @@ function ProductView({product}:{product:StoreProduct}){
         <p className="text-xs font-bold uppercase text-accent">{product.brand??product.category?.name??"Scentlyn pick"}</p>
         <h1 className="mt-1 break-words font-display text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">{displayName}</h1>
         <p className="mt-2 text-2xl font-extrabold">{money(product.base_price)}</p>
-        {single&&<p className={`mt-2 text-sm ${singleStock?"text-muted-foreground":"text-destructive"}`}>{stockLabel(single.stock)}</p>}
+        <p className={`mt-2 text-sm ${singleStock?"text-muted-foreground":"text-destructive"}`}>{stockLabel(singleQuantity)}</p>
         <div className="mt-4 flex gap-3">
-          <div className="grid h-11 grid-cols-3 border border-input bg-card"><Button variant="ghost" size="icon" onClick={()=>setQuantity(Math.max(1,quantity-1))} aria-label="Decrease quantity"><Minus/></Button><label htmlFor={`quantity-${product.id}`} className="sr-only">Quantity for {displayName}</label><Input id={`quantity-${product.id}`} name={`quantity-${product.id}`} type="number" inputMode="numeric" value={quantity} readOnly className="h-full w-10 rounded-none border-0 px-0 text-center font-bold shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"/><Button variant="ghost" size="icon" onClick={()=>setQuantity(Math.min(single?Math.max(1,single.stock):50,quantity+1))} aria-label="Increase quantity"><Plus/></Button></div>
+          <div className="grid h-11 grid-cols-3 border border-input bg-card"><Button variant="ghost" size="icon" disabled={!singleStock||quantity<=1} onClick={()=>setQuantity(Math.max(1,quantity-1))} aria-label="Decrease quantity"><Minus/></Button><label htmlFor={`quantity-${product.id}`} className="sr-only">Quantity for {displayName}</label><Input id={`quantity-${product.id}`} name={`quantity-${product.id}`} type="number" inputMode="numeric" value={quantity} readOnly className="h-full w-10 rounded-none border-0 px-0 text-center font-bold shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"/><Button variant="ghost" size="icon" disabled={!singleStock||quantity>=singleQuantity} onClick={()=>setQuantity(Math.min(singleQuantity,quantity+1))} aria-label="Increase quantity"><Plus/></Button></div>
           <Button size="lg" className="min-w-0 flex-1" disabled={!singleStock} onClick={()=>addOption(single,quantity)}>{!singleStock?"Out of stock":added?<><Check/>Added to cart</>:"Add to cart"}</Button>
         </div>
       </div>

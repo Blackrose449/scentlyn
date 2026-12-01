@@ -225,7 +225,7 @@ export const confirmCashPayment = createServerFn({ method: "POST" })
     };
     const { data: order, error } = await context.supabase
       .from("orders")
-      .update({ payment_status: "paid", status: "delivered", payment_meta: { ...meta, cash } as Json })
+      .update({ payment_status: "paid", status: "delivered", payment_meta: { ...meta, cash } })
       .eq("id", data.orderId)
       .select(orderSelect)
       .maybeSingle();
@@ -457,7 +457,7 @@ export const saveSettings = createServerFn({ method: "POST" })
     for (const entry of data.entries) {
       const { error } = await context.supabase
         .from("site_settings")
-        .upsert({ key: entry.key, value: entry.value as Json }, { onConflict: "key" });
+        .upsert({ key: entry.key, value: entry.value as NonNullable<Json> }, { onConflict: "key" });
       if (error) throw error;
     }
     return { ok: true };
