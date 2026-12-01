@@ -2,7 +2,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { useEffect, useState } from "react";
-import { Input } from "@/components/ui/input";
+import { SlidersHorizontal, X } from "lucide-react";
 import { scoreProductSearch } from "@/lib/product-search";
 import { EmptyProducts, ProductCard } from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ function CategoryPage(){
   const {data}=useSuspenseQuery(categoryQuery(slug));
   const [query, setQuery] = useState(search.q ?? "");
   useEffect(() => { setQuery(search.q ?? ""); }, [slug, search.q]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [debounced, setDebounced] = useState(query);
   useEffect(() => { const t = window.setTimeout(() => setDebounced(query), 200); return () => window.clearTimeout(t); }, [query]);
   // Remember this shop page so "Continue shopping" can come back to it.
@@ -43,19 +44,20 @@ function CategoryPage(){
   const heading=isAll?(category?(data.categories.find((c)=>c.slug===category)?.name??data.category.name):data.category.name):data.category.name;
   const pick=(c?:string,t?:string)=>navigate({search:(prev)=>({...prev,category:isAll?c:undefined,subcategory:t})});
   return <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-    <nav className="text-xs text-muted-foreground"><Link to="/">Home</Link> / {isAll?<Link to="/category/$slug" params={{slug:"all"}} search={{sort:"featured"}}>All products</Link>:data.category.name}{isAll&&category&&<> / {heading}</>}{type&&<> / {type}</>}</nav>
-    <h1 className="mt-4 font-display text-5xl font-semibold sm:text-6xl">{type??heading}</h1>
-    <div className="mt-8 grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-      <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-        <div className="mb-6"><label htmlFor="shop-search" className="mb-1.5 block text-xs font-bold uppercase">Search products</label><Input id="shop-search" name="productSearch" type="search" autoFocus={search.q !== undefined} value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search products" className="h-9" /></div>
-        <p className="mb-3 text-xs font-bold uppercase">Shop by type</p>
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground"><Link to="/">Home</Link><span aria-hidden="true">/</span>{isAll?<Link to="/category/$slug" params={{slug:"all"}} search={{sort:"featured"}}>All products</Link>:<span>{data.category.name}</span>}{isAll&&category&&<><span aria-hidden="true">/</span><span>{heading}</span></>}{type&&<><span aria-hidden="true">/</span><span>{type}</span></>}</nav>
+    <h1 className="mt-3 font-display text-4xl font-semibold sm:text-6xl">{type??heading}</h1>
+    <div className="mt-5 grid gap-4 lg:mt-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+      <aside className={`min-w-0 lg:sticky lg:top-4 lg:self-start lg:block ${filtersOpen?"block":"hidden"}`}>
+        <p className="mb-3 hidden text-xs font-bold uppercase lg:block">Shop by type</p>
         <TypeFilter groups={groups} category={category} type={type} onChange={pick}/>
       </aside>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-end justify-end gap-4">
-          <div className="w-40"><label htmlFor="product-sort" className="mb-1.5 block text-xs font-bold uppercase">Sort by</label><select id="product-sort" name="productSort" value={search.sort} onChange={(event)=>navigate({search:(prev)=>({...prev,sort:event.target.value as typeof search.sort})})} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"><option value="featured">Featured</option><option value="price-low">Price: low</option><option value="price-high">Price: high</option><option value="newest">Newest</option></select></div>
+        <div className="flex items-center justify-between gap-3">
+          <Button type="button" variant="outline" size="sm" className="lg:hidden" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen((v)=>!v)}><SlidersHorizontal/>Shop by type</Button>
+          {searching?<button type="button" onClick={()=>navigate({search:(prev)=>({...prev,q:undefined})})} className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-semibold"><span className="truncate">“{debounced.trim()}”</span><X className="size-3.5 shrink-0" aria-label="Clear search"/></button>:<span className="hidden lg:block"/>}
+          <div className="ml-auto flex items-center gap-2"><label htmlFor="product-sort" className="hidden text-xs font-bold uppercase sm:block">Sort by</label><select id="product-sort" name="productSort" value={search.sort} onChange={(event)=>navigate({search:(prev)=>({...prev,sort:event.target.value as typeof search.sort})})} className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"><option value="featured">Featured</option><option value="price-low">Price: low</option><option value="price-high">Price: high</option><option value="newest">Newest</option></select></div>
         </div>
-        <div className="mt-4" role="region" aria-label="Product results" aria-live="polite">{products.length?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.map((product)=><ProductCard key={product.id} product={product} match={searching?matches.get(product.id)??null:null}/>)}</div>:<EmptyProducts title={searching?"No products found":type||category?"Nothing matches this filter":"This collection is arriving soon"} body={searching?"Try fewer words, or browse a category from the list. You can also message us on WhatsApp and we'll help you find it.":type||category?"Try another product type or view everything.":"Products will appear here as soon as they are published."}/>}</div>
+        <div className="mt-3" role="region" aria-label="Product results" aria-live="polite">{products.length?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.map((product)=><ProductCard key={product.id} product={product} match={searching?matches.get(product.id)??null:null}/>)}</div>:<EmptyProducts title={searching?"No products found":type||category?"Nothing matches this filter":"This collection is arriving soon"} body={searching?"Try fewer words, or browse a category from the list. You can also message us on WhatsApp and we'll help you find it.":type||category?"Try another product type or view everything.":"Products will appear here as soon as they are published."}/>}</div>
       </div>
     </div>
   </div>}
