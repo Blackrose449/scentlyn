@@ -10,7 +10,7 @@ export function whatsappAppLink(raw: string, message?: string): string {
   const base = `whatsapp://send?phone=${whatsappNumber(raw)}`;
   return message ? `${base}&text=${encodeURIComponent(message)}` : base;
 }
-export const DEFAULT_WHATSAPP_MESSAGE = "Hello Scentlyn, I'd like to ask about your products.";
+export const DEFAULT_WHATSAPP_MESSAGE = "Hello, I’d like to make an enquiry about some products.";
 export function productWhatsappMessage(name: string, variant?: string | null): string {
   return `Hello Scentlyn, I'd like to ask about ${name}${variant ? ` (${variant})` : ""}.`;
 }
