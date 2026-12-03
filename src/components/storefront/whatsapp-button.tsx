@@ -11,7 +11,7 @@ export function FloatingWhatsApp({ number }: { number: string }) {
   if (!number) return null;
   return <a href={whatsappLink(number, message)} rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
     onClick={(event) => { event.preventDefault(); openWhatsApp(number, message); }}
-    className="fixed bottom-4 right-4 z-40 grid size-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:bottom-6 sm:right-6">
-    <WhatsAppIcon className="size-8" />
+    className="fixed bottom-4 right-4 z-40 grid size-11 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:bottom-6 sm:right-6">
+    <WhatsAppIcon className="size-6" />
   </a>;
 }
