@@ -33,7 +33,7 @@ function HeaderSearch({ onDone }: { onDone: () => void }) {
   }}>
     <div className="mx-auto flex max-w-7xl items-center gap-2">
       <label htmlFor="header-search" className="sr-only">Search products</label>
-      <Input id="header-search" name="headerSearch" type="search" autoFocus value={value} onChange={(event) => setValue(event.target.value)} placeholder="Search products, brands, sizes" className="h-10 flex-1 bg-card"/>
+      <Input id="header-search" name="headerSearch" type="search" autoFocus value={value} onChange={(event) => setValue(event.target.value)} className="h-10 flex-1 bg-card"/>
       <Button type="submit" size="sm" className="h-10">Search</Button>
       <Button type="button" variant="ghost" size="icon" aria-label="Close search" onClick={onDone}><X/></Button>
     </div>
