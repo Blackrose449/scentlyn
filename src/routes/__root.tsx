@@ -93,7 +93,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: SITE_DESCRIPTION },
       { name: "twitter:description", content: SITE_DESCRIPTION },
       { name: "author", content: "Scentlyn" },
-      { name: "google-site-verification", content: "_218GAp_m_1MubO0mvLOGbJeg-NHxCdmS9ZJ6B81RPQ" },
+      { name: "google-site-verification", content: "6Af3_63Wt5lN1IYRHxwuAyvkQiWJSyynZet9pUHXTSA" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Scentlyn" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -123,6 +123,10 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <meta
+          name="google-site-verification"
+          content="_218GAp_m_1MubO0mvLOGbJeg-NHxCdmS9ZJ6B81RPQ"
+        />
       </head>
       <body>
         {children}
