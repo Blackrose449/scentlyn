@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OurStoryRouteImport } from './routes/our-story'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
@@ -61,6 +62,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const OurStoryRoute = OurStoryRouteImport.update({
   id: '/our-story',
   path: '/our-story',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/our-story': typeof OurStoryRoute
+  '/help': typeof HelpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/our-story': typeof OurStoryRoute
+  '/help': typeof HelpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/our-story': typeof OurStoryRoute
+  '/help': typeof HelpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/our-story'
+    | '/help'
     | '/sitemap.xml'
     | '/admin/categories'
     | '/admin/settings'
@@ -258,6 +268,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/our-story'
+    | '/help'
     | '/sitemap.xml'
     | '/admin/categories'
     | '/admin/settings'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/our-story'
+    | '/help'
     | '/sitemap.xml'
     | '/admin/categories'
     | '/admin/settings'
@@ -309,6 +321,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   OurStoryRoute: typeof OurStoryRoute
+  HelpRoute: typeof HelpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CategorySlugRoute: typeof CategorySlugRoute
   OffersIdRoute: typeof OffersIdRoute
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: '/our-story'
       fullPath: '/our-story'
       preLoaderRoute: typeof OurStoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -520,6 +540,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   OurStoryRoute: OurStoryRoute,
+  HelpRoute: HelpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   CategorySlugRoute: CategorySlugRoute,
   OffersIdRoute: OffersIdRoute,
