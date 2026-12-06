@@ -3,10 +3,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import { rankVariantsForSearch, scoreProductSearch, variantResultLabel } from "@/lib/product-search";
+import { rankOptionsForSearch, scoreProductSearch, variantResultLabel } from "@/lib/product-search";
 import { EmptyProducts, ProductCard } from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
-import { getCategoryPage } from "@/lib/storefront.functions";
+import { getCategoryPage, type StoreProduct } from "@/lib/storefront.functions";
+import { buildOptions } from "@/components/storefront/variant-showcase";
 import { STOREFRONT_STALE_TIME } from "@/lib/storefront-cache-policy";
 import { TypeFilter } from "@/components/storefront/type-filter";
 import { buildTypeGroups, rememberShopPage, typeName } from "@/lib/storefront";
@@ -57,8 +58,38 @@ function CategoryPage(){
           {searching?<button type="button" onClick={()=>navigate({search:(prev)=>({...prev,q:undefined})})} className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-semibold"><span className="truncate">“{debounced.trim()}”</span><X className="size-3.5 shrink-0" aria-label="Clear search"/></button>:<span className="hidden lg:block"/>}
           <div className="ml-auto flex items-center gap-2"><label htmlFor="product-sort" className="hidden text-xs font-bold uppercase sm:block">Sort by</label><select id="product-sort" name="productSort" value={search.sort} onChange={(event)=>navigate({search:(prev)=>({...prev,sort:event.target.value as typeof search.sort})})} className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"><option value="featured">Featured</option><option value="price-low">Price: low</option><option value="price-high">Price: high</option><option value="newest">Newest</option></select></div>
         </div>
-        <div className="mt-3" role="region" aria-label="Product results" aria-live="polite">{products.length&&searching&&isAll?<div className="space-y-6">{products.map((product)=>product.variants.length?<section key={product.id} aria-label={product.name}><h2 className="mb-2 truncate font-display text-xl">{product.name}</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{rankVariantsForSearch(product,debounced).map((v)=><ProductCard key={v.id} product={product} match={{variantId:v.id,variantLabel:variantResultLabel(v),price:v.price_override??product.base_price,stock:v.stock_quantity}}/>)}</div></section>:<div key={product.id} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"><ProductCard product={product}/></div>)}</div>:products.length?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.map((product)=><ProductCard key={product.id} product={product} match={searching?matches.get(product.id)??null:null}/>)}</div>:<EmptyProducts title={searching?"No products found":type||category?"Nothing matches this filter":"This collection is arriving soon"} body={searching?"Try fewer words, or browse a category from the list. You can also message us on WhatsApp and we'll help you find it.":type||category?"Try another product type or view everything.":"Products will appear here as soon as they are published."}/>}</div>
+        <div className="mt-3" role="region" aria-label="Product results" aria-live="polite">
+          {products.length ? searching && isAll ? (
+            <div className="space-y-6">{products.map((product) => <SearchProductResults key={product.id} product={product} query={debounced} />)}</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} match={searching ? matches.get(product.id) ?? null : null} />)}</div>
+          ) : (
+            <EmptyProducts title={searching ? "No products found" : type || category ? "Nothing matches this filter" : "This collection is arriving soon"} body={searching ? "Try fewer words, or browse a category from the list. You can also message us on WhatsApp and we'll help you find it." : type || category ? "Try another product type or view everything." : "Products will appear here as soon as they are published."} />
+          )}
+        </div>
       </div>
     </div>
   </div>}
+
+function SearchProductResults({ product, query }: { product: StoreProduct; query: string }) {
+  if (!product.variants.length) {
+    return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"><ProductCard product={product} /></div>;
+  }
+  const options = rankOptionsForSearch(product, buildOptions(product), query);
+  return <section aria-label={product.name}>
+    <h2 className="mb-2 truncate font-display text-xl">{product.name}</h2>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+      {options.map((option) => {
+        const variant = option.variantId ? product.variants.find((item) => item.id === option.variantId) : null;
+        return <ProductCard key={option.id} product={product} match={{
+          variantId: option.id,
+          variantLabel: variant ? variantResultLabel(variant) : option.label,
+          price: option.price,
+          stock: option.stock,
+        }} />;
+      })}
+    </div>
+  </section>;
+}
+
 function CategoryMessage({title}:{title:string}){return <div className="mx-auto max-w-xl px-5 py-24 text-center"><h1 className="font-display text-5xl">{title}</h1><Button className="mt-6" asChild><Link to="/">Return home</Link></Button></div>}

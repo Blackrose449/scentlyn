@@ -38,7 +38,7 @@ function ProductView({product}:{product:StoreProduct}){
   const [added,setAdded]=useState<string|null>(null);
   const [quantity,setQuantity]=useState(1);
   const {variant:wanted}=Route.useSearch();
-  const picked=options.find((o)=>o.variantId===wanted)??null;
+  const picked=options.find((o)=>o.id===wanted)??null;
   useEffect(()=>{setWhatsappTopic(productWhatsappMessage(displayName,picked?.label??(options.length===1?options[0]?.label:null)));return ()=>setWhatsappTopic(null);},[displayName,picked?.label,options]);
   // Router scroll restoration owns positioning; don't jump after content has painted.
   // Remember this shop page so "Continue shopping" can come back to it.

@@ -111,6 +111,26 @@ export function rankVariantsForSearch<V extends SearchVariant>(product: SearchPr
   return scored.sort((a, b) => b.hit - a.hit || a.i - b.i).map((s) => s.v as V);
 }
 
+type SearchDisplayOption = { id: string; variantId: string | null };
+
+/** Includes the main product option when the product page sells it alongside its variants. */
+export function rankOptionsForSearch<O extends SearchDisplayOption>(product: SearchProduct, options: O[], query: string): O[] {
+  const byVariant = new Map<string, O>();
+  for (const option of options) if (option.variantId) byVariant.set(option.variantId, option);
+  const ranked = rankVariantsForSearch(product, query).flatMap((variant) => {
+    const option = variant.id ? byVariant.get(variant.id) : undefined;
+    return option ? [option] : [];
+  });
+  const rankedSet = new Set(ranked);
+  const variants = [...ranked, ...options.filter((option) => option.variantId !== null && !rankedSet.has(option))];
+  const base = options.find((option) => option.variantId === null);
+  if (!base) return variants;
+  const match = scoreProductSearch(product, query);
+  if (!match?.variantId) return [base, ...variants];
+  const [first, ...rest] = variants;
+  return first ? [first, base, ...rest] : [base];
+}
+
 /** "Pack size: 22 washes" style label for a variant result. */
 export function variantResultLabel(v: SearchVariant): string {
   const type = v.variant_type?.trim();
