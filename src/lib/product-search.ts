@@ -100,3 +100,19 @@ export function scoreProductSearch(product: SearchProduct, query: string, catego
 export function matchesProductSearch(product: SearchProduct, query: string, categories: { name: string; slug: string }[] = []): boolean {
   return scoreProductSearch(product, query, categories) !== null;
 }
+
+/** Orders a product's variants for search results: variants the query names come first, the rest keep their saved order. */
+export function rankVariantsForSearch<V extends SearchVariant>(product: SearchProduct & { variants?: V[] }, query: string): V[] {
+  const variants = (product.variants ?? []) as V[];
+  const scored = variants.map((v, i) => {
+    const m = scoreProductSearch({ ...product, variants: [v] }, query);
+    return { v, i, hit: m?.variantId === (v.id ?? null) && m?.variantLabel !== null ? m.score : -1 };
+  });
+  return scored.sort((a, b) => b.hit - a.hit || a.i - b.i).map((s) => s.v as V);
+}
+
+/** "Pack size: 22 washes" style label for a variant result. */
+export function variantResultLabel(v: SearchVariant): string {
+  const type = v.variant_type?.trim();
+  return type ? `${type.charAt(0).toUpperCase()}${type.slice(1)}: ${v.variant_value}` : v.variant_value;
+}
