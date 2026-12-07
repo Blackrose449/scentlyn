@@ -1,4 +1,6 @@
 import type { StoreProduct } from "@/lib/storefront.functions";
+import type { CartItem } from "../../lib/cart";
+import { productPath } from "../../lib/storefront";
 
 export type Option = {
   id: string;
@@ -43,4 +45,22 @@ export const stockLabel = (stock: number) => (stock > 0 ? "In stock" : "Out of s
 /** Products without options are sold against their own inventory, never unlimited stock. */
 export function optionStock(product: Pick<StoreProduct, "stock_quantity">, option: Option | null): number {
   return option?.stock ?? product.stock_quantity ?? 0;
+}
+
+/** The cart line for one option (or the product itself when it has none). Null when it can't be added: nothing picked, out of stock, or a bad quantity. */
+export function cartLineFor(product: StoreProduct, option: Option | null, quantity = 1): Omit<CartItem, "key"> | null {
+  const options = buildOptions(product);
+  if (options.length && !option) return null;
+  const stock = optionStock(product, option);
+  if (stock <= 0 || !Number.isInteger(quantity) || quantity < 1 || quantity > stock) return null;
+  const { title, size } = baseInfo(product);
+  const variant = option?.variantId ? product.variants.find((v) => v.id === option.variantId) ?? null : null;
+  return {
+    productId: product.id, productSlug: productPath(product),
+    name: options.length > 1 && options[0]?.id === "base" ? title : product.name,
+    brand: product.brand, image: option?.image ?? product.images[0]?.url ?? null,
+    variantId: variant?.id ?? null,
+    variantLabel: option ? (variant ? `${variant.variant_type}: ${variant.variant_value}` : `${size ?? "Standard"}`) : null,
+    price: option?.price ?? product.base_price, quantity, maxQuantity: stock,
+  };
 }
