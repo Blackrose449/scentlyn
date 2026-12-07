@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/lib/cart";
 import cartIconUrl from "@/assets/scentlyn-cart-icon.webp";
+import wordmarkUrl from "@/assets/scentlyn-wordmark-560.webp";
 import { SITE_DESCRIPTION } from "@/lib/site-identity";
 import { openWhatsApp, whatsappLink } from "@/lib/whatsapp";
 import { FloatingWhatsApp } from "@/components/storefront/whatsapp-button";
@@ -57,7 +58,7 @@ export function StoreHeader() {
       {/* Mobile: menu | logo | search + cart, equal side columns so the logo is truly centred. */}
       <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-4 lg:h-28 lg:grid-cols-[17rem_minmax(0,1fr)_14rem]">
         <Button variant="ghost" size="icon" className="justify-self-start lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu/></Button>
-        <Link to="/" className="justify-self-center font-display text-4xl font-semibold leading-none text-primary sm:text-5xl lg:justify-self-start lg:text-7xl">Scentlyn</Link>
+        <Link to="/" aria-label="Scentlyn home" className="justify-self-center lg:justify-self-start"><img src={wordmarkUrl} alt="Scentlyn" width={560} height={168} className="h-10 w-auto sm:h-12 lg:h-16" /></Link>
         <nav className="hidden items-center justify-center gap-9 lg:flex" aria-label="Main navigation">
           {links.map((link) => <Link key={link.slug} to="/category/$slug" params={{slug:link.slug}} search={{sort:"featured"}} className="text-xs font-bold uppercase text-primary transition-colors hover:text-accent" activeProps={{className:"text-accent"}}>{link.name}</Link>)}
         </nav>
@@ -72,7 +73,7 @@ export function StoreHeader() {
     </header>
     {open && <div className="fixed inset-0 z-50 bg-foreground/30 lg:hidden" onClick={() => setOpen(false)}>
       <aside className="h-full w-[82%] max-w-xs bg-secondary p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between"><span className="font-display text-4xl font-semibold">Scentlyn</span><Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu"><X/></Button></div>
+        <div className="flex items-center justify-between"><img src={wordmarkUrl} alt="Scentlyn" width={560} height={168} className="h-9 w-auto"/><Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu"><X/></Button></div>
         <nav className="mt-8 grid gap-1" aria-label="Mobile navigation">
           <Link to="/category/$slug" params={{slug:"all"}} search={{sort:"featured"}} onClick={() => setOpen(false)} className="border-b border-border py-3.5 font-display text-2xl">All products</Link>
           {links.map((link) => <Link key={link.slug} to="/category/$slug" params={{slug:link.slug}} search={{sort:"featured"}} onClick={() => setOpen(false)} className="border-b border-border py-3.5 font-display text-2xl">{link.name}</Link>)}
