@@ -42,6 +42,13 @@ function CategoryPage(){
   products=products.filter((p)=>matches.get(p.id));
   const searching=debounced.trim().length>0;
   products=[...products].sort((a,b)=>searching&&search.sort==="featured"?(matches.get(b.id)?.score??0)-(matches.get(a.id)?.score??0):search.sort==="price-low"?a.base_price-b.base_price:search.sort==="price-high"?b.base_price-a.base_price:search.sort==="newest"?b.created_at.localeCompare(a.created_at):Number(b.is_featured)-Number(a.is_featured));
+  // Similar products: other products of the same type (and main category) as the strongest matches, e.g. other pods when searching "ariel".
+  const similarKey=(p:StoreProduct)=>{const t=typeName(p.subcategory,knownTypes);return t&&p.category_id?`${p.category_id}::${t}`:null;};
+  const hitIds=new Set(products.map((p)=>p.id));
+  const topScore=Math.max(0,...products.map((p)=>matches.get(p.id)?.score??0));
+  const similarKeys=new Set(searching?products.filter((p)=>(matches.get(p.id)?.score??0)>=topScore*0.7).map(similarKey).filter((k):k is string=>k!==null):[]);
+  const similar=searching&&similarKeys.size?data.products.filter((p)=>!hitIds.has(p.id)&&similarKeys.has(similarKey(p)??"")).sort((a,b)=>Number(b.is_featured)-Number(a.is_featured)||a.name.localeCompare(b.name)).slice(0,8):[];
+  const similarLabel=[...new Set([...similarKeys].map((k)=>k.split("::")[1]!))].join(" & ").toLowerCase();
   const heading=isAll?(category?(data.categories.find((c)=>c.slug===category)?.name??data.category.name):data.category.name):data.category.name;
   const pick=(c?:string,t?:string)=>navigate({search:(prev)=>({...prev,category:isAll?c:undefined,subcategory:t})});
   return <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -67,6 +74,11 @@ function CategoryPage(){
             <EmptyProducts title={searching ? "No products found" : type || category ? "Nothing matches this filter" : "This collection is arriving soon"} body={searching ? "Try fewer words, or browse a category from the list. You can also message us on WhatsApp and we'll help you find it." : type || category ? "Try another product type or view everything." : "Products will appear here as soon as they are published."} />
           )}
         </div>
+        {similar.length>0&&<section className="mt-10 border-t border-border pt-6" aria-label="Similar products">
+          <h2 className="font-display text-3xl font-semibold italic">Similar products</h2>
+          <p className="mt-1 text-sm text-muted-foreground">More {similarLabel} you might like</p>
+          <div className="mt-4 space-y-6">{similar.map((product) => <SearchProductResults key={product.id} product={product} query="" />)}</div>
+        </section>}
       </div>
     </div>
   </div>}
