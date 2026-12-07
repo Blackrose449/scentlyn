@@ -4,7 +4,7 @@ import { z } from "zod";
 import { useEffect, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { rankOptionsForSearch, scoreProductSearch, variantResultLabel } from "@/lib/product-search";
-import { EmptyProducts, ProductCard } from "@/components/storefront/product-card";
+import { EmptyProducts, ProductCard, SearchOptionCard } from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
 import { getCategoryPage, type StoreProduct } from "@/lib/storefront.functions";
 import { buildOptions } from "@/components/storefront/variant-showcase";
@@ -59,7 +59,7 @@ function CategoryPage(){
           <div className="ml-auto flex items-center gap-2"><label htmlFor="product-sort" className="hidden text-xs font-bold uppercase sm:block">Sort by</label><select id="product-sort" name="productSort" value={search.sort} onChange={(event)=>navigate({search:(prev)=>({...prev,sort:event.target.value as typeof search.sort})})} className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"><option value="featured">Featured</option><option value="price-low">Price: low</option><option value="price-high">Price: high</option><option value="newest">Newest</option></select></div>
         </div>
         <div className="mt-3" role="region" aria-label="Product results" aria-live="polite">
-          {products.length ? searching && isAll ? (
+          {products.length ? searching ? (
             <div className="space-y-6">{products.map((product) => <SearchProductResults key={product.id} product={product} query={debounced} />)}</div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.map((product) => <ProductCard key={product.id} product={product} match={searching ? matches.get(product.id) ?? null : null} />)}</div>
@@ -72,21 +72,17 @@ function CategoryPage(){
   </div>}
 
 function SearchProductResults({ product, query }: { product: StoreProduct; query: string }) {
+  const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4";
   if (!product.variants.length) {
-    return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"><ProductCard product={product} /></div>;
+    return <div className={grid}><SearchOptionCard product={product} option={null} label={null} /></div>;
   }
   const options = rankOptionsForSearch(product, buildOptions(product), query);
   return <section aria-label={product.name}>
     <h2 className="mb-2 truncate font-display text-xl">{product.name}</h2>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+    <div className={grid}>
       {options.map((option) => {
         const variant = option.variantId ? product.variants.find((item) => item.id === option.variantId) : null;
-        return <ProductCard key={option.id} product={product} match={{
-          variantId: option.id,
-          variantLabel: variant ? variantResultLabel(variant) : option.label,
-          price: option.price,
-          stock: option.stock,
-        }} />;
+        return <SearchOptionCard key={option.id} product={product} option={option} label={variant ? variantResultLabel(variant) : option.label} />;
       })}
     </div>
   </section>;
