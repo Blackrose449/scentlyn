@@ -87,3 +87,10 @@
 - [x] Smarter search with size/variant matching and variant deep links
 - [x] Our Story section + page
 - [x] Floating WhatsApp button
+
+## Live payment keys
+- [x] Save live Pesapal Consumer Key, Consumer Secret and PESAPAL_ENV=production; token accepted by pay.pesapal.com in production mode
+- [ ] Copy the same three values into Vercel → Settings → Environment Variables (Production) and redeploy, so the public shop stops using test keys
+- [x] Register the live payment-confirmation address in the Pesapal account; entries now exist for both scentlyn.co.ke and scentlyn.lovable.app webhooks (previously only one unrelated entry)
+- [x] Submit one live KSh 1 order request: Pesapal returned its checkout page and the status lookup answered (still unpaid, so INVALID/pending)
+- [ ] Complete one real payment on the live site and confirm the order flips to paid (needs a card or phone)
