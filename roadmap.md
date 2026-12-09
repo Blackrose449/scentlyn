@@ -1,10 +1,11 @@
 # Current storefront refinements
 
 ## Editable delivery areas and social icon
-- [ ] Add ordered delivery-area management with notes, active toggles, safe deletion and admin validation.
-- [ ] Keep each order's delivery-area name and charged fee unchanged when area settings later change.
-- [ ] Replace checkout's native area selector with an accessible Scentlyn-styled dropdown and clear no-area validation.
-- [ ] Replace the footer TikTok text with its brand icon and verify the link still works.
+- [x] Add ordered delivery-area management with notes, active toggles, safe deletion and admin validation.
+- [x] Keep each order's delivery-area name and charged fee unchanged when area settings later change; a real Ksh 1,050 COD checkout confirmed the saved area/fee and was cleaned up with stock restored.
+- [x] Replace checkout's native area selector with an accessible Scentlyn-styled dropdown and clear no-area validation; mobile browser flow and 56 tests pass.
+- [x] Replace the footer TikTok text with its brand icon and verify the link still works.
+- [ ] Exercise Delivery areas add/edit/reorder/delete in a signed-in admin browser (external Supabase does not provide an automated admin session).
 
 ## November 23 requested corrections
 - [x] Cross-site sweep: browser-tested live search/empty/clear on All products, Laundry, Kitchen, Bathroom and Fragrance. Read shared home/offer/recommendation cards, product options, cart persistence, checkout, saved-order display, product create/update validation and the latest checkout SQL; chosen variant IDs/prices flow through unchanged. Root icons/brand descriptions are shared; page-specific metadata remains intact. No further violations of the requested rules found; no settled orders, permissions or unrelated settings changed.

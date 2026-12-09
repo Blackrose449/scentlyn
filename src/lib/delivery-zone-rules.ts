@@ -9,9 +9,11 @@ export function parseDeliveryZoneDraft(draft: DeliveryZoneDraft) {
   const name = draft.name.trim();
   if (!name) throw new Error("Every delivery area needs a name");
   if (name.length > 80) throw new Error("Delivery area names must be 80 characters or fewer");
-  if (!/^\d+$/.test(draft.fee.trim())) throw new Error(`${name}: enter a whole-number fee of 0 or more`);
+  if (!/^\d+$/.test(draft.fee.trim()))
+    throw new Error(`${name}: enter a whole-number fee of 0 or more`);
   const fee = Number(draft.fee);
-  if (!Number.isSafeInteger(fee) || fee > 100_000) throw new Error(`${name}: enter a fee between 0 and 100,000`);
+  if (!Number.isSafeInteger(fee) || fee > 100_000)
+    throw new Error(`${name}: enter a fee between 0 and 100,000`);
   const note = draft.note.trim();
   if (note.length > 160) throw new Error(`${name}: keep the note to 160 characters or fewer`);
   return { zone_name: name, delivery_fee: fee, note: note || null };

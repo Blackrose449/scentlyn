@@ -11,8 +11,14 @@ test("Nairobi CBD accepts its current KSh 100 whole-shilling fee", () => {
 });
 
 test("delivery fees reject negative and fractional shillings", () => {
-  assert.throws(() => parseDeliveryZoneDraft({ name: "Nairobi CBD", fee: "-1", note: "" }), /whole-number fee/);
-  assert.throws(() => parseDeliveryZoneDraft({ name: "Nairobi CBD", fee: "100.50", note: "" }), /whole-number fee/);
+  assert.throws(
+    () => parseDeliveryZoneDraft({ name: "Nairobi CBD", fee: "-1", note: "" }),
+    /whole-number fee/,
+  );
+  assert.throws(
+    () => parseDeliveryZoneDraft({ name: "Nairobi CBD", fee: "100.50", note: "" }),
+    /whole-number fee/,
+  );
 });
 
 test("delivery area names are required", () => {
@@ -20,5 +26,11 @@ test("delivery area names are required", () => {
 });
 
 test("an order keeps its original area name after the zone is renamed", () => {
-  assert.equal(orderDeliveryZoneName({ delivery_zone_name: "Nairobi CBD", zone: { zone_name: "Central Nairobi" } }), "Nairobi CBD");
+  assert.equal(
+    orderDeliveryZoneName({
+      delivery_zone_name: "Nairobi CBD",
+      zone: { zone_name: "Central Nairobi" },
+    }),
+    "Nairobi CBD",
+  );
 });
