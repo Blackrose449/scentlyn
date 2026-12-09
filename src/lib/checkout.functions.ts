@@ -109,7 +109,7 @@ export const getOrderStatus = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order, error } = await supabaseAdmin
       .from("orders")
-      .select("id, order_number, status, payment_status, payment_method, payment_provider, mpesa_receipt_number, subtotal, delivery_fee, total, created_at")
+      .select("id, order_number, status, payment_status, payment_method, payment_provider, mpesa_receipt_number, subtotal, delivery_zone_name, delivery_fee, total, created_at")
       .eq("id", data.orderId)
       .maybeSingle();
     if (error) throw error;

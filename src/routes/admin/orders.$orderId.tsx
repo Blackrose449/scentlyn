@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ORDER_STATUSES, confirmCashPayment, getOrderDetail, isCashDue, updateOrder, type AdminOrderRow } from "@/lib/admin.functions";
+import { orderDeliveryZoneName } from "@/lib/delivery-zone-rules";
 import { money } from "@/lib/storefront";
 
 export const Route = createFileRoute("/admin/orders/$orderId")({ head: () => ({ meta: [{ title: "Order details — Scentlyn admin" }, { name: "description", content: "Manage fulfilment and payment for a Scentlyn order." }, { property: "og:title", content: "Order details — Scentlyn admin" }, { property: "og:description", content: "Manage fulfilment and payment for a Scentlyn order." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }), component: OrderDetailPage });
@@ -201,7 +202,7 @@ function OrderDetailPage() {
               <div><dt className="text-xs text-muted-foreground">Customer</dt><dd className="font-semibold">{order.customer?.full_name}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Phone</dt><dd>{order.customer?.phone}</dd></div>
               {order.customer?.email ? <div><dt className="text-xs text-muted-foreground">Email</dt><dd>{order.customer.email}</dd></div> : null}
-              <div><dt className="text-xs text-muted-foreground">Zone</dt><dd>{order.zone?.zone_name ?? "—"}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Zone</dt><dd>{orderDeliveryZoneName(order)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Address</dt><dd className="whitespace-pre-wrap">{order.delivery_address_note || "—"}</dd></div>
             </dl>
           </AdminCard>

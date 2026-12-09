@@ -99,8 +99,10 @@ export type Database = {
         Row: {
           created_at: string
           delivery_fee: number
+          display_order: number
           id: string
           is_active: boolean
+          note: string | null
           updated_at: string
           zone_name: string
         }
@@ -108,16 +110,20 @@ export type Database = {
         Insert: {
           created_at?: string
           delivery_fee?: number
+          display_order?: number
           id?: string
           is_active?: boolean
+          note?: string | null
           updated_at?: string
           zone_name: string
         }
         Update: {
           created_at?: string
           delivery_fee?: number
+          display_order?: number
           id?: string
           is_active?: boolean
+          note?: string | null
           updated_at?: string
           zone_name?: string
         }
@@ -192,6 +198,7 @@ export type Database = {
           delivery_address_note: string | null
           delivery_fee: number
           delivery_zone_id: string | null
+          delivery_zone_name: string | null
           id: string
           mpesa_checkout_request_id: string | null
           mpesa_merchant_request_id: string | null
@@ -214,6 +221,7 @@ export type Database = {
           delivery_address_note?: string | null
           delivery_fee?: number
           delivery_zone_id?: string | null
+          delivery_zone_name?: string | null
           id?: string
           mpesa_checkout_request_id?: string | null
           mpesa_merchant_request_id?: string | null
@@ -235,6 +243,7 @@ export type Database = {
           delivery_address_note?: string | null
           delivery_fee?: number
           delivery_zone_id?: string | null
+          delivery_zone_name?: string | null
           id?: string
           mpesa_checkout_request_id?: string | null
           mpesa_merchant_request_id?: string | null

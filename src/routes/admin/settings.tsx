@@ -2,11 +2,11 @@ import { LabeledField } from "@/components/ui/labeled-field";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowDown, ArrowUp, CheckCircle2, Loader2, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { ArrowUp, CheckCircle2, Loader2, Plus, Trash2, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { AdminCard, PageHeading, StatusBadge } from "@/components/admin/admin-shell";
+import { AdminCard, PageHeading } from "@/components/admin/admin-shell";
 import { ImageUploader, MediaUploader } from "@/components/admin/image-uploader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,8 @@ import { LabeledSwitch } from "@/components/ui/labeled-switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { Json } from "@/integrations/supabase/types";
-import { getAdminSettings, saveDeliveryZone, saveSettings } from "@/lib/admin.functions";
-import { money, parseCampaigns, type Campaign } from "@/lib/storefront";
+import { getAdminSettings, saveSettings } from "@/lib/admin.functions";
+import { parseCampaigns, type Campaign } from "@/lib/storefront";
 
 export const Route = createFileRoute("/admin/settings")({ head: () => ({ meta: [{ title: "Settings — Scentlyn admin" }, { name: "description", content: "Manage Scentlyn store content and delivery settings." }, { property: "og:title", content: "Settings — Scentlyn admin" }, { property: "og:description", content: "Manage Scentlyn store content and delivery settings." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }), component: SettingsPage });
 
@@ -73,11 +73,9 @@ function SettingsPage() {
       <Tabs defaultValue="homepage">
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="homepage">Homepage</TabsTrigger>
-          <TabsTrigger value="zones">Delivery zones</TabsTrigger>
           <TabsTrigger value="store">Store info</TabsTrigger>
         </TabsList>
         <TabsContent value="homepage"><HomepageTab data={data} /></TabsContent>
-        <TabsContent value="zones"><ZonesTab data={data} /></TabsContent>
         <TabsContent value="store"><StoreTab data={data} /></TabsContent>
       </Tabs>
     </>
@@ -169,49 +167,6 @@ function HomepageTab({ data }: { data: Data }) {
               },
             }),
           )
-        }
-      />
-    </AdminCard>
-  );
-}
-
-function ZonesTab({ data }: { data: Data }) {
-  const saveFn = useServerFn(saveDeliveryZone);
-  const { saving, savedAt, run } = useSaver();
-  const [rows, setRows] = useState(data.zones.map((z) => ({ key: z.id, id: z.id as string | null, zone_name: z.zone_name, fee: String(z.delivery_fee), is_active: z.is_active })));
-  useEffect(() => {
-    setRows(data.zones.map((z) => ({ key: z.id, id: z.id as string | null, zone_name: z.zone_name, fee: String(z.delivery_fee), is_active: z.is_active })));
-  }, [data.zones]);
-
-  return (
-    <AdminCard className="space-y-3">
-      <div className="hidden grid-cols-[1fr_9rem_7rem] gap-3 text-xs font-bold uppercase text-muted-foreground md:grid">
-        <span>Zone</span><span>Fee (KSh)</span><span>Active</span>
-      </div>
-      {rows.map((row) => (
-        <div key={row.key} className="grid gap-3 md:grid-cols-[1fr_9rem_7rem] md:items-center">
-          <LabeledField label="Zone name" hidden><Input aria-label="Zone name" value={row.zone_name} onChange={(e) => setRows((r) => r.map((x) => (x.key === row.key ? { ...x, zone_name: e.target.value } : x)))} /></LabeledField>
-          <LabeledField label="Delivery fee" hidden><Input aria-label="Delivery fee" type="number" min={0} value={row.fee} onChange={(e) => setRows((r) => r.map((x) => (x.key === row.key ? { ...x, fee: e.target.value } : x)))} /></LabeledField>
-          <div className="flex items-center gap-2 text-sm">
-            <LabeledSwitch checked={row.is_active} onCheckedChange={(v) => setRows((r) => r.map((x) => (x.key === row.key ? { ...x, is_active: v } : x)))}  label="Active" />
-            <StatusBadge status={row.is_active ? "active" : "draft"} />
-          </div>
-        </div>
-      ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => setRows((r) => [...r, { key: crypto.randomUUID(), id: null, zone_name: "", fee: "0", is_active: true }])}>
-        <Plus className="size-4" /> Add zone
-      </Button>
-      <p className="text-xs text-muted-foreground">Turn a zone off to hide it from checkout without losing past orders. Example: {money(250)} fee.</p>
-      <SaveBar
-        saving={saving}
-        savedAt={savedAt}
-        onSave={() =>
-          run(async () => {
-            for (const r of rows) {
-              if (r.zone_name.trim().length < 2) throw new Error("Every zone needs a name");
-              await saveFn({ data: { id: r.id, zone_name: r.zone_name.trim(), delivery_fee: Number(r.fee) || 0, is_active: r.is_active } });
-            }
-          })
         }
       />
     </AdminCard>

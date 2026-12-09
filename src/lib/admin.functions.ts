@@ -423,22 +423,19 @@ export const getAdminSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const [settingsResult, categoriesResult, zonesResult, productsResult] = await Promise.all([
+    const [settingsResult, categoriesResult, productsResult] = await Promise.all([
       context.supabase.from("site_settings").select("key,value"),
       context.supabase.from("categories").select("*").order("display_order"),
-      context.supabase.from("delivery_zones").select("*").order("delivery_fee"),
       context.supabase.from("products").select("id,name,brand,status").is("archived_at", null).order("name"),
     ]);
     if (settingsResult.error) throw settingsResult.error;
     if (categoriesResult.error) throw categoriesResult.error;
-    if (zonesResult.error) throw zonesResult.error;
     if (productsResult.error) throw productsResult.error;
     const settings: Record<string, Json> = {};
     for (const row of settingsResult.data ?? []) settings[row.key] = row.value;
     return {
       settings,
       categories: categoriesResult.data ?? [],
-      zones: zonesResult.data ?? [],
       products: productsResult.data ?? [],
     };
   });
@@ -494,28 +491,66 @@ export const saveCategories = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const getAdminDeliveryZones = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("delivery_zones")
+      .select("id,zone_name,delivery_fee,is_active,display_order,note")
+      .order("display_order")
+      .order("created_at");
+    if (error) throw error;
+    return data ?? [];
+  });
+
 export const saveDeliveryZone = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
     z
       .object({
         id: z.string().uuid().nullable(),
-        zone_name: z.string().min(2).max(80),
-        delivery_fee: z.number().min(0).max(100_000),
+        zone_name: z.string().trim().min(1).max(80),
+        delivery_fee: z.number().int().min(0).max(100_000),
         is_active: z.boolean(),
+        display_order: z.number().int().min(0).max(999),
+        note: z.string().trim().max(160).nullable(),
       })
       .parse(data),
   )
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
-    const row = { zone_name: data.zone_name, delivery_fee: data.delivery_fee, is_active: data.is_active };
+    const row = {
+      zone_name: data.zone_name,
+      delivery_fee: data.delivery_fee,
+      is_active: data.is_active,
+      display_order: data.display_order,
+      note: data.note || null,
+    };
     if (data.id) {
       const { error } = await context.supabase.from("delivery_zones").update(row).eq("id", data.id);
       if (error) throw error;
-    } else {
-      const { error } = await context.supabase.from("delivery_zones").insert(row);
-      if (error) throw error;
+      return { zoneId: data.id };
     }
+    const { data: created, error } = await context.supabase.from("delivery_zones").insert(row).select("id").single();
+    if (error) throw error;
+    return { zoneId: created.id };
+  });
+
+export const deleteDeliveryZone = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ zoneId: z.string().uuid() }).parse(data))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { data: orders, error: readError } = await context.supabase
+      .from("orders")
+      .select("id")
+      .eq("delivery_zone_id", data.zoneId)
+      .limit(1);
+    if (readError) throw readError;
+    if (orders?.length) throw new Error("This area has past orders. Turn it off instead of deleting it.");
+    const { error } = await context.supabase.from("delivery_zones").delete().eq("id", data.zoneId);
+    if (error) throw error;
     return { ok: true };
   });
 

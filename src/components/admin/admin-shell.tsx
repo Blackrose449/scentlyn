@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, ShoppingCart, Package, Tags, Users, Settings as SettingsIcon, Menu, X, LogOut, Store } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, Package, Tags, MapPin, Users, Settings as SettingsIcon, Menu, X, LogOut, Store } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart, exact: false },
   { to: "/admin/products", label: "Products", icon: Package, exact: false },
   { to: "/admin/categories", label: "Categories", icon: Tags, exact: false },
+  { to: "/admin/delivery-zones", label: "Delivery areas", icon: MapPin, exact: false },
   { to: "/admin/customers", label: "Customers", icon: Users, exact: false },
   { to: "/admin/settings", label: "Settings", icon: SettingsIcon, exact: false },
 ] as const;

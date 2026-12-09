@@ -203,7 +203,7 @@ export const getRelatedProducts = createServerFn({ method: "GET" })
 
 export const getDeliveryZones = createServerFn({ method: "GET" }).handler(async () => {
   const db = publicClient();
-  const { data, error } = await db.from("delivery_zones").select("id,zone_name,delivery_fee,is_active").eq("is_active", true).order("delivery_fee");
+  const { data, error } = await db.from("delivery_zones").select("id,zone_name,delivery_fee,is_active,display_order,note").eq("is_active", true).order("display_order").order("created_at");
   if (error) throw error;
   return data ?? [];
 });

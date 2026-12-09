@@ -19,6 +19,7 @@ import { Route as OurStoryRouteImport } from './routes/our-story'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
+import { Route as AdminDeliveryZonesRouteImport } from './routes/admin/delivery-zones'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as OffersIdRouteImport } from './routes/offers.$id'
@@ -82,6 +83,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminDeliveryZonesRoute = AdminDeliveryZonesRouteImport.update({
+  id: '/delivery-zones',
+  path: '/delivery-zones',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/our-story': typeof OurStoryRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/delivery-zones': typeof AdminDeliveryZonesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/category/$slug': typeof CategorySlugRoute
   '/offers/$id': typeof OffersIdRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/our-story': typeof OurStoryRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/delivery-zones': typeof AdminDeliveryZonesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/category/$slug': typeof CategorySlugRoute
   '/offers/$id': typeof OffersIdRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/our-story': typeof OurStoryRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/delivery-zones': typeof AdminDeliveryZonesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/category/$slug': typeof CategorySlugRoute
   '/offers/$id': typeof OffersIdRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/our-story'
     | '/sitemap.xml'
     | '/admin/categories'
+    | '/admin/delivery-zones'
     | '/admin/settings'
     | '/category/$slug'
     | '/offers/$id'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/our-story'
     | '/sitemap.xml'
     | '/admin/categories'
+    | '/admin/delivery-zones'
     | '/admin/settings'
     | '/category/$slug'
     | '/offers/$id'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/our-story'
     | '/sitemap.xml'
     | '/admin/categories'
+    | '/admin/delivery-zones'
     | '/admin/settings'
     | '/category/$slug'
     | '/offers/$id'
@@ -404,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCategoriesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/delivery-zones': {
+      id: '/admin/delivery-zones'
+      path: '/delivery-zones'
+      fullPath: '/admin/delivery-zones'
+      preLoaderRoute: typeof AdminDeliveryZonesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -507,6 +526,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminDeliveryZonesRoute: typeof AdminDeliveryZonesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCustomersCustomerIdRoute: typeof AdminCustomersCustomerIdRoute
@@ -519,6 +539,7 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminDeliveryZonesRoute: AdminDeliveryZonesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCustomersCustomerIdRoute: AdminCustomersCustomerIdRoute,
