@@ -1,5 +1,11 @@
 # Current storefront refinements
 
+## Editable delivery areas and social icon
+- [ ] Add ordered delivery-area management with notes, active toggles, safe deletion and admin validation.
+- [ ] Keep each order's delivery-area name and charged fee unchanged when area settings later change.
+- [ ] Replace checkout's native area selector with an accessible Scentlyn-styled dropdown and clear no-area validation.
+- [ ] Replace the footer TikTok text with its brand icon and verify the link still works.
+
 ## November 23 requested corrections
 - [x] Cross-site sweep: browser-tested live search/empty/clear on All products, Laundry, Kitchen, Bathroom and Fragrance. Read shared home/offer/recommendation cards, product options, cart persistence, checkout, saved-order display, product create/update validation and the latest checkout SQL; chosen variant IDs/prices flow through unchanged. Root icons/brand descriptions are shared; page-specific metadata remains intact. No further violations of the requested rules found; no settled orders, permissions or unrelated settings changed.
 - [x] Remove multi-option product summary price/text; verified chosen 40-sheet option at KSh 2,500 in cart after reload and checkout total KSh 2,600 with the current KSh 100 delivery fee at 390/1280px; single-product addition also passes.
