@@ -1,17 +1,21 @@
 import type { StoreProduct } from "@/lib/storefront.functions";
 import type { CartItem } from "../../lib/cart";
 import { productPath } from "../../lib/storefront";
+import { cleanSize, optionGroup, optionText, orderOptions } from "../../lib/product-options";
 
 export type Option = {
   id: string;
+  /** The value shoppers read: "22 washes", "450g", "Lavender". */
   label: string;
+  /** Group name shown as a small prefix, only when it adds meaning (never the generic "Option"). */
+  group: string | null;
   price: number;
   stock: number;
   image: string | null;
   variantId: string | null;
 };
 
-const SIZE_AT_END = /\s*[-–—]?\s*(\d+(?:[.,]\d+)?\s*(?:sheets?|pcs?|pieces?|pods?|capsules?|tablets?|tabs?|wipes?|rolls?|packs?|kg|g|ml|l|litres?|liters?))\s*$/i;
+const SIZE_AT_END = /\s*[-–—]?\s*(?<![a-z0-9.,])(\d+(?:[.,]\d+)?\s*(?:sheets?|pcs?|pieces?|pods?|capsules?|tablets?|tabs?|wipes?|rolls?|packs?|kg|g|ml|l|litres?|liters?))\s*$/i;
 
 /** Sellers type the main product's size into its name (e.g. "Dylon Colour Catcher 52 Sheets"). Split it out. */
 export function splitBaseSize(name: string): { title: string; size: string | null } {
@@ -21,23 +25,36 @@ export function splitBaseSize(name: string): { title: string; size: string | nul
 }
 
 /** Main product's size: the admin "Size / option" field first, else read from the end of the name. */
-export function baseInfo(product: StoreProduct): { title: string; size: string | null } {
-  const label = product.size_label?.trim();
-  return label ? { title: product.name, size: label.toLowerCase() } : splitBaseSize(product.name);
+export function baseInfo(product: Pick<StoreProduct, "name" | "size_label">): { title: string; size: string | null } {
+  const label = product.size_label ? cleanSize(product.size_label) : "";
+  return label ? { title: product.name, size: label } : splitBaseSize(product.name);
 }
 
-/** Main product first (when its size is in the name), then every variant. */
+/** The size to print under a product's name on listing cards: the admin size field, or its only option. */
+export function cardSize(product: Pick<StoreProduct, "size_label" | "variants">): string | null {
+  const label = product.size_label ? cleanSize(product.size_label) : "";
+  if (label) return label;
+  return product.variants.length === 1 ? cleanSize(product.variants[0]?.variant_value ?? "") || null : null;
+}
+
+/**
+ * The main product's own size (when it has one) plus every variant, in saved order and then
+ * smallest to largest. Each option shows the photo chosen for it in admin, else the main photo.
+ */
 export function buildOptions(product: StoreProduct): Option[] {
   const { size } = baseInfo(product);
   const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
-  const options: Option[] = [];
+  const main = product.images[0]?.url ?? null;
+  const items: (Option & { order: number | null })[] = [];
   if (product.variants.length && size && !product.variants.some((v) => norm(v.variant_value) === norm(size))) {
-    options.push({ id: "base", label: size, price: product.base_price, stock: product.stock_quantity ?? 0, image: null, variantId: null });
+    items.push({ id: "base", label: size, group: null, price: product.base_price, stock: product.stock_quantity ?? 0, image: main, variantId: null, order: null });
   }
   for (const v of product.variants) {
-    options.push({ id: v.id, label: v.variant_value, price: v.price_override ?? product.base_price, stock: v.stock_quantity, image: null, variantId: v.id });
+    const label = cleanSize(v.variant_value);
+    const photo = v.image_id ? product.images.find((i) => i.id === v.image_id)?.url ?? null : null;
+    items.push({ id: v.id, label, group: optionGroup(v.variant_type, label, product), price: v.price_override ?? product.base_price, stock: v.stock_quantity, image: photo ?? main, variantId: v.id, order: v.display_order ?? 0 });
   }
-  return options.map((o, i) => ({ ...o, image: product.images[i]?.url ?? product.images[0]?.url ?? null }));
+  return orderOptions(items).map(({ order: _order, ...option }) => option);
 }
 
 export const stockLabel = (stock: number) => (stock > 0 ? "In stock" : "Out of stock");
@@ -53,14 +70,14 @@ export function cartLineFor(product: StoreProduct, option: Option | null, quanti
   if (options.length && !option) return null;
   const stock = optionStock(product, option);
   if (stock <= 0 || !Number.isInteger(quantity) || quantity < 1 || quantity > stock) return null;
-  const { title, size } = baseInfo(product);
-  const variant = option?.variantId ? product.variants.find((v) => v.id === option.variantId) ?? null : null;
+  const { title } = baseInfo(product);
   return {
     productId: product.id, productSlug: productPath(product),
-    name: options.length > 1 && options[0]?.id === "base" ? title : product.name,
+    name: options.length > 1 && options.some((o) => o.id === "base") ? title : product.name,
     brand: product.brand, image: option?.image ?? product.images[0]?.url ?? null,
-    variantId: variant?.id ?? null,
-    variantLabel: option ? (variant ? `${variant.variant_type}: ${variant.variant_value}` : `${size ?? "Standard"}`) : null,
+    variantId: option?.variantId ?? null,
+    // The same words the shopper saw on the card they added it from.
+    variantLabel: option ? optionText(option) : cardSize(product),
     price: option?.price ?? product.base_price, quantity, maxQuantity: stock,
   };
 }

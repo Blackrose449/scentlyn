@@ -2,7 +2,7 @@ import { LabeledField } from "@/components/ui/labeled-field";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -15,10 +15,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LabeledSwitch } from "@/components/ui/labeled-switch";
 import { Textarea } from "@/components/ui/textarea";
 import { getProductForm, saveProduct } from "@/lib/admin.functions";
+import { sizeNumber } from "@/lib/product-options";
 
 export const Route = createFileRoute("/admin/products/$productId")({ head: () => ({ meta: [{ title: "Product editor — Scentlyn admin" }, { name: "description", content: "Edit Scentlyn products, variants and photos." }, { property: "og:title", content: "Product editor — Scentlyn admin" }, { property: "og:description", content: "Edit Scentlyn products, variants and photos." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }), component: ProductFormPage });
 
-type VariantRow = { key: string; id: string | null; value: string; price: string; stock: string; sku: string };
+type VariantRow = { key: string; id: string | null; value: string; price: string; stock: string; sku: string; imageUrl: string | null };
+const emptyRow = (): VariantRow => ({ key: uid(), id: null, value: "", price: "", stock: "0", sku: "", imageUrl: null });
 type Group = { key: string; type: string; rows: VariantRow[] };
 
 const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
@@ -50,6 +52,8 @@ function ProductFormPage() {
   const [status, setStatus] = useState<"active" | "draft">("draft");
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  // false = shoppers see options smallest to largest; true = the order of the rows below.
+  const [customOrder, setCustomOrder] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -69,9 +73,12 @@ function ProductFormPage() {
     setStatus(p.status === "active" ? "active" : "draft");
     setImages([...p.images].sort((a, b) => a.display_order - b.display_order).map((i) => ({ id: i.id, url: i.url })));
     const byType = new Map<string, Group>();
-    for (const v of p.variants) {
+    const num = (value: string) => sizeNumber(value) ?? Number.POSITIVE_INFINITY;
+    const ordered = [...p.variants].sort((a, b) => a.display_order - b.display_order || num(a.variant_value) - num(b.variant_value) || a.created_at.localeCompare(b.created_at));
+    setCustomOrder(ordered.some((v) => v.display_order !== 0));
+    for (const v of ordered) {
       const g = byType.get(v.variant_type) ?? { key: uid(), type: v.variant_type, rows: [] };
-      g.rows.push({ key: uid(), id: v.id, value: v.variant_value, price: v.price_override === null ? "" : String(v.price_override), stock: String(v.stock_quantity), sku: v.sku ?? "" });
+      g.rows.push({ key: uid(), id: v.id, value: v.variant_value, price: v.price_override === null ? "" : String(v.price_override), stock: String(v.stock_quantity), sku: v.sku ?? "", imageUrl: p.images.find((i) => i.id === v.image_id)?.url ?? null });
       byType.set(v.variant_type, g);
     }
     setGroups([...byType.values()]);
@@ -99,8 +106,9 @@ function ProductFormPage() {
             price_override: r.price.trim() ? Number(r.price) : null,
             stock_quantity: Math.max(0, Math.floor(Number(r.stock) || 0)),
             sku: r.sku.trim() || null,
+            image_url: r.imageUrl && images.some((i) => i.url === r.imageUrl) ? r.imageUrl : null,
           })),
-      );
+      ).map((v, index) => ({ ...v, display_order: customOrder ? index : 0 }));
       const result = await saveFn({
         data: {
           id: isNew ? null : productId,
@@ -183,12 +191,18 @@ function ProductFormPage() {
           </AdminCard>
 
           <AdminCard className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="text-base font-bold">Variants</h2>
-                <p className="text-xs text-muted-foreground">Groups like “Scent” or “Pack size”, each value with its own stock and optional price.</p>
+                <p className="text-xs text-muted-foreground">Each value has its own stock, optional price and photo. Shoppers see just the value (e.g. “22 washes”); a group name such as “Scent” appears only when it adds meaning.</p>
+                {groups.length ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {customOrder ? "Shoppers see the options in the order below. " : "Shoppers see the options smallest to largest. Use the arrows to set your own order. "}
+                    {customOrder ? <button type="button" className="font-semibold text-foreground underline" onClick={() => setCustomOrder(false)}>Use automatic order</button> : null}
+                  </p>
+                ) : null}
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setGroups((g) => [...g, { key: uid(), type: g.length ? "Pack size" : "Scent", rows: [{ key: uid(), id: null, value: "", price: "", stock: "0", sku: "" }] }])}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setGroups((g) => [...g, { key: uid(), type: g.length ? "Scent" : "Size", rows: [emptyRow()] }])}>
                 <Plus className="size-4" /> Add group
               </Button>
             </div>
@@ -198,22 +212,54 @@ function ProductFormPage() {
                   <LabeledField label="Group name" hidden><Input aria-label="Group name" className="max-w-56 font-semibold" value={group.type} onChange={(e) => updateGroup(group.key, (g) => ({ ...g, type: e.target.value }))} /></LabeledField>
                   <Button type="button" variant="ghost" size="icon" aria-label="Remove group" onClick={() => setGroups((gs) => gs.filter((g) => g.key !== group.key))}><Trash2 className="size-4" /></Button>
                 </div>
-                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] gap-2 text-xs font-bold uppercase text-muted-foreground">
-                  <span>Value</span><span>Price</span><span>Stock</span><span>SKU</span><span />
-                </div>
-                {group.rows.map((row) => {
+                {group.rows.map((row, rowIndex) => {
                   const set = (patch: Partial<VariantRow>) => updateGroup(group.key, (g) => ({ ...g, rows: g.rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) }));
+                  const move = (by: number) => {
+                    setCustomOrder(true);
+                    updateGroup(group.key, (g) => {
+                      const rows = [...g.rows];
+                      const [moved] = rows.splice(rowIndex, 1);
+                      if (moved) rows.splice(rowIndex + by, 0, moved);
+                      return { ...g, rows };
+                    });
+                  };
+                  const label = row.value.trim() || "this option";
                   return (
-                    <div key={row.key} className="mt-2 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] gap-2">
-                      <LabeledField label="Variant value" hidden><Input placeholder="e.g. Spring awakening" value={row.value} onChange={(e) => set({ value: e.target.value })} /></LabeledField>
-                      <LabeledField label="Variant price" hidden><Input type="number" min={0} placeholder="Base" value={row.price} onChange={(e) => set({ price: e.target.value })} /></LabeledField>
-                      <LabeledField label="Variant stock" hidden><Input type="number" min={0} value={row.stock} onChange={(e) => set({ stock: e.target.value })} /></LabeledField>
-                      <LabeledField label="Variant SKU" hidden><Input value={row.sku} onChange={(e) => set({ sku: e.target.value })} /></LabeledField>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Remove value" onClick={() => updateGroup(group.key, (g) => ({ ...g, rows: g.rows.filter((r) => r.key !== row.key) }))}><Trash2 className="size-4" /></Button>
+                    <div key={row.key} className="mt-2 rounded-md border border-border p-3">
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(10rem,2fr)_minmax(8rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)]">
+                        <div className="col-span-2 min-w-0 space-y-1 lg:col-span-1"><LabeledField label="Value"><Input className="w-full" placeholder="e.g. 22 washes, 450g" value={row.value} onChange={(e) => set({ value: e.target.value })} /></LabeledField></div>
+                        <div className="min-w-0 space-y-1"><LabeledField label="Price (KSh)"><Input className="w-full" type="number" inputMode="numeric" min={0} placeholder="Base" value={row.price} onChange={(e) => set({ price: e.target.value })} /></LabeledField></div>
+                        <div className="min-w-0 space-y-1"><LabeledField label="Stock"><Input className="w-full" type="number" inputMode="numeric" min={0} value={row.stock} onChange={(e) => set({ stock: e.target.value })} /></LabeledField></div>
+                        <div className="col-span-2 min-w-0 space-y-1 lg:col-span-1"><LabeledField label="SKU (optional)"><Input className="w-full" value={row.sku} onChange={(e) => set({ sku: e.target.value })} /></LabeledField></div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium">Photo</p>
+                          {images.length ? (
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              {images.map((image, i) => {
+                                const on = row.imageUrl === image.url;
+                                return (
+                                  <button key={image.url} type="button" aria-pressed={on} aria-label={`Use photo ${i + 1} for ${label}`} onClick={() => set({ imageUrl: on ? null : image.url })}
+                                    className={`size-12 shrink-0 overflow-hidden rounded-md border-2 bg-white ${on ? "border-accent" : "border-border opacity-70 hover:opacity-100"}`}>
+                                    <img src={image.url} alt="" className="h-full w-full object-contain" />
+                                  </button>
+                                );
+                              })}
+                              <span className="text-xs text-muted-foreground">{row.imageUrl && images.some((i) => i.url === row.imageUrl) ? "Tap again to clear" : "None picked — the main photo is used"}</span>
+                            </div>
+                          ) : <p className="mt-1 text-xs text-muted-foreground">Upload photos above, then pick one here.</p>}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button type="button" variant="outline" size="icon" disabled={rowIndex === 0} aria-label={`Move ${label} up`} onClick={() => move(-1)}><ArrowUp className="size-4" /></Button>
+                          <Button type="button" variant="outline" size="icon" disabled={rowIndex === group.rows.length - 1} aria-label={`Move ${label} down`} onClick={() => move(1)}><ArrowDown className="size-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${label}`} onClick={() => updateGroup(group.key, (g) => ({ ...g, rows: g.rows.filter((r) => r.key !== row.key) }))}><Trash2 className="size-4" /></Button>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
-                <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => updateGroup(group.key, (g) => ({ ...g, rows: [...g.rows, { key: uid(), id: null, value: "", price: "", stock: "0", sku: "" }] }))}>
+                <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => updateGroup(group.key, (g) => ({ ...g, rows: [...g.rows, emptyRow()] }))}>
                   <Plus className="size-4" /> Add value
                 </Button>
               </div>

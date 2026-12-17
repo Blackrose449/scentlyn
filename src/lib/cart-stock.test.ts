@@ -16,7 +16,7 @@ test("a product without variants and zero stock cannot enter the cart", () => {
 });
 
 test("an out-of-stock variant cannot enter the cart even when the main product has stock", () => {
-  const stock = optionStock({ stock_quantity: 5 }, { id: "variant", label: "750ml", price: 1000, stock: 0, image: null, variantId: "variant" });
+  const stock = optionStock({ stock_quantity: 5 }, { id: "variant", label: "750ml", group: null, price: 1000, stock: 0, image: null, variantId: "variant" });
   assert.equal(stock, 0);
   assert.deepEqual(addCartItem([], { ...item, variantId: "variant", maxQuantity: stock }), []);
 });

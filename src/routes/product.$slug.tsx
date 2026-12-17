@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ProductCard } from "@/components/storefront/product-card";
 import { type StoreProduct } from "@/lib/storefront.functions";
 import { productQuery, relatedQuery, seedProductQuery } from "@/lib/storefront-queries";
-import { buildOptions, baseInfo, stockLabel, optionStock, type Option } from "@/components/storefront/variant-showcase";
+import { buildOptions, baseInfo, cardSize, cartLineFor, stockLabel, optionStock, type Option } from "@/components/storefront/variant-showcase";
 import { money, productPath, rememberShopPage } from "@/lib/storefront";
 import { BackToShopLink } from "@/components/storefront/back-to-shop";
 import { useCart } from "@/lib/cart";
@@ -32,8 +32,8 @@ function ProductView({product}:{product:StoreProduct}){
   const { data: related = [] } = useQuery(relatedQuery(product.id));
   const cart=useCart();
   const options=useMemo(()=>buildOptions(product),[product]);
-  const {title,size}=baseInfo(product);
-  const displayName=options.length>1&&options[0]?.id==="base"?title:product.name;
+  const {title}=baseInfo(product);
+  const displayName=options.length>1&&options.some((o)=>o.id==="base")?title:product.name;
   const multi=options.length>1;
   const [added,setAdded]=useState<string|null>(null);
   const [quantity,setQuantity]=useState(1);
@@ -44,14 +44,13 @@ function ProductView({product}:{product:StoreProduct}){
   // Remember this shop page so "Continue shopping" can come back to it.
   useEffect(()=>{rememberShopPage({kind:"product",slug:productPath(product)})},[product.id,product.name]);
   const addOption=(option:Option|null,qty:number)=>{
-    if(options.length&&!option)return;
-    const stock=optionStock(product,option);
-    if(stock<=0||!Number.isInteger(qty)||qty<1||qty>stock)return;
-    const variant=option?.variantId?product.variants.find((v)=>v.id===option.variantId)??null:null;
-    cart.addItem({productId:product.id,productSlug:productPath(product),name:displayName,brand:product.brand,image:option?.image??product.images[0]?.url??null,variantId:variant?.id??null,variantLabel:option?(variant?`${variant.variant_type}: ${variant.variant_value}`:`${size??"Standard"}`):null,price:option?.price??product.base_price,quantity:qty,maxQuantity:stock});
+    const line=cartLineFor(product,option,qty);
+    if(!line)return;
+    cart.addItem(line);
     setAdded(option?.id??"base");window.setTimeout(()=>setAdded(null),1600);
   };
   const single=options[0]??null;
+  const singleSize=single?.label??cardSize(product);
   const mainImage=single?.image??product.images[0]?.url??undefined;
   const singleQuantity=optionStock(product,single);
   const singleStock=singleQuantity>0;
@@ -73,7 +72,7 @@ function ProductView({product}:{product:StoreProduct}){
                 {isPick&&<span className="absolute right-2 top-2 bg-accent px-2 py-1 text-[10px] font-bold uppercase text-accent-foreground">Your match</span>}{out&&<span className="absolute left-2 top-2 bg-destructive/10 px-2 py-1 text-[10px] font-bold uppercase text-destructive">Out of stock</span>}
               </div>
               <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
-                {product.variants.length>=2&&<h2 className="line-clamp-2 min-h-10 font-display text-xl font-semibold leading-5">{o.label}</h2>}
+                {o.group&&<p className="text-[11px] font-bold uppercase text-muted-foreground">{o.group}</p>}<h2 className="line-clamp-2 font-display text-xl font-semibold leading-6">{o.label}</h2>
                 <p className="mt-2 text-lg font-extrabold">{money(o.price)}</p>
                 <p className={`text-[11px] ${out?"text-destructive":"text-muted-foreground"}`}>{stockLabel(o.stock)}</p>
                 <Button className="mt-3 w-full" disabled={out} onClick={()=>addOption(o,1)}>{added===o.id?<><Check/>Added</>:out?"Out of stock":"Add to cart"}</Button>
@@ -86,6 +85,7 @@ function ProductView({product}:{product:StoreProduct}){
       <div className="min-w-0">
         <p className="text-xs font-bold uppercase text-accent">{product.brand??product.category?.name??"Scentlyn pick"}</p>
         <h1 className="mt-1 break-words font-display text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">{displayName}</h1>
+        {singleSize&&<p className="mt-2 text-base font-semibold text-muted-foreground">{singleSize}</p>}
         <p className="mt-2 text-2xl font-extrabold">{money(product.base_price)}</p>
         <p className={`mt-2 text-sm ${singleStock?"text-muted-foreground":"text-destructive"}`}>{stockLabel(singleQuantity)}</p>
         <div className="mt-4 flex gap-3">

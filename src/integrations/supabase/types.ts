@@ -350,6 +350,7 @@ export type Database = {
           created_at: string
           display_order: number
           id: string
+          image_id: string | null
           price_override: number | null
           product_id: string
           sku: string | null
@@ -363,6 +364,7 @@ export type Database = {
           created_at?: string
           display_order?: number
           id?: string
+          image_id?: string | null
           price_override?: number | null
           product_id: string
           sku?: string | null
@@ -375,6 +377,7 @@ export type Database = {
           created_at?: string
           display_order?: number
           id?: string
+          image_id?: string | null
           price_override?: number | null
           product_id?: string
           sku?: string | null
@@ -384,6 +387,13 @@ export type Database = {
           variant_value?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "product_variants_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "product_images"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "product_variants_product_id_fkey"
             columns: ["product_id"]

@@ -2,27 +2,28 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, ImageIcon } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { cartLineFor, optionStock, stockLabel, type Option } from "@/components/storefront/variant-showcase";
+import { cardSize, cartLineFor, optionStock, stockLabel, type Option } from "@/components/storefront/variant-showcase";
 import { Button } from "@/components/ui/button";
 import type { StoreProduct } from "@/lib/storefront.functions";
 import { money, productCardPrice, productPath, stockFor } from "@/lib/storefront";
 
 export type CardMatch = { variantId: string | null; variantLabel: string | null; price: number | null; stock?: number | null };
 export function ProductCard({product,match}:{product:StoreProduct;match?:CardMatch|null}) {
-  const path = productPath(product); const image = product.images[0]?.url ?? null; const stock = match?.stock !== undefined ? match.stock : stockFor(product);
+  const path = productPath(product); const image = product.images[0]?.url ?? null; const stock = match?.stock !== undefined ? match.stock : stockFor(product); const size = cardSize(product);
   return <Link to="/product/$slug" params={{slug:path}} search={match?.variantId?{variant:match.variantId}:{}} aria-label={`View product: ${product.name}`} className="block h-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><article className="group flex h-full min-w-0 flex-col bg-card p-2.5 shadow-sm transition-shadow hover:shadow-md">
     <div className="relative block aspect-[4/3] overflow-hidden bg-product">
       {image ? <img src={image} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"/> : <div className="grid h-full place-items-center text-muted-foreground"><ImageIcon className="size-10"/><span className="sr-only">Image coming soon</span></div>}
       <div className="absolute left-2 top-2 flex flex-col items-start gap-1">{product.is_best_seller && <span className="bg-accent px-2 py-1 text-[10px] font-bold uppercase text-accent-foreground">Best seller</span>}{stock === 0 && <span className="bg-destructive/10 px-2 py-1 text-[10px] font-bold uppercase text-destructive">Out of stock</span>}</div>
     </div>
-    <div className="flex flex-1 flex-col px-1 pb-1 pt-3"><p className="truncate text-[11px] font-bold uppercase text-muted-foreground">{product.brand ?? "Scentlyn pick"}</p><span className="mt-1 line-clamp-2 min-h-10 text-sm font-medium leading-5 hover:underline">{product.name}</span>{match?.variantLabel&&<p className="mt-1 truncate text-xs font-semibold text-accent">{match.variantLabel}</p>}<p className="mt-2 font-bold">{money(match?.price??productCardPrice(product))}</p>
+    <div className="flex flex-1 flex-col px-1 pb-1 pt-3"><p className="truncate text-[11px] font-bold uppercase text-muted-foreground">{product.brand ?? "Scentlyn pick"}</p><span className="mt-1 line-clamp-2 min-h-10 text-sm font-medium leading-5 hover:underline">{product.name}</span>{match?.variantLabel?<p className="mt-1 truncate text-xs font-semibold text-accent">{match.variantLabel}</p>:size&&<p className="mt-1 truncate text-xs font-semibold text-muted-foreground">{size}</p>}<p className="mt-auto pt-2 font-bold">{money(match?.price??productCardPrice(product))}</p>
       <Button className="mt-3 w-full" asChild><span>View product <ArrowRight/></span></Button>
     </div>
   </article></Link>;
 }
 
 /** One sellable option in search results: opens its product page highlighted on that option, or goes straight into the cart. */
-export function SearchOptionCard({product,option,label}:{product:StoreProduct;option:Option|null;label:string|null}) {
+export function SearchOptionCard({product,option}:{product:StoreProduct;option:Option|null}) {
+  const label=option?.label??cardSize(product); const group=option?.group??null;
   const cart=useCart(); const [added,setAdded]=useState(false);
   useEffect(()=>{if(!added)return;const t=window.setTimeout(()=>setAdded(false),1600);return ()=>window.clearTimeout(t);},[added]);
   const stock=optionStock(product,option); const out=stock<=0; const line=cartLineFor(product,option);
@@ -35,7 +36,7 @@ export function SearchOptionCard({product,option,label}:{product:StoreProduct;op
       </div>
       <p className="mt-3 truncate text-[11px] font-bold uppercase text-muted-foreground">{product.brand??"Scentlyn pick"}</p>
       <span className="mt-1 line-clamp-2 min-h-10 text-sm font-medium leading-5 group-hover:underline">{product.name}</span>
-      {label&&<p className="mt-1 truncate text-xs font-semibold text-accent">{label}</p>}
+      {label&&<p className="mt-1 truncate text-xs font-semibold text-accent">{group&&<span className="font-normal text-muted-foreground">{group} </span>}{label}</p>}
     </Link>
     <div className="mt-auto px-1 pb-1">
       <p className="mt-2 font-bold">{money(price)}</p>

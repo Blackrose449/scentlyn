@@ -312,6 +312,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       const { error } = await db.from("product_variants").delete().in("id", removedVariants);
       if (error) throw error;
     }
+    const savedVariantIds: string[] = [];
     for (const [index, variant] of data.variants.entries()) {
       const row = {
         product_id: productId,
@@ -320,15 +321,17 @@ export const saveProduct = createServerFn({ method: "POST" })
         price_override: variant.price_override,
         stock_quantity: variant.stock_quantity,
         sku: variant.sku,
-        // The order the owner set in admin: the first variant is the default shown on the product page.
-        display_order: index,
+        // 0 for every option means "automatic: smallest to largest"; otherwise the order the owner set in admin.
+        display_order: variant.display_order ?? index,
       };
       if (variant.id) {
         const { error } = await db.from("product_variants").update(row).eq("id", variant.id);
         if (error) throw error;
+        savedVariantIds.push(variant.id);
       } else {
-        const { error } = await db.from("product_variants").insert(row);
+        const { data: created, error } = await db.from("product_variants").insert(row).select("id").single();
         if (error) throw error;
+        savedVariantIds.push(created.id);
       }
     }
 
@@ -349,6 +352,19 @@ export const saveProduct = createServerFn({ method: "POST" })
         const { error } = await db
           .from("product_images")
           .insert({ product_id: productId, url: image.url, display_order: index });
+        if (error) throw error;
+      }
+    }
+
+    // Each option's chosen photo, linked once the photos above have their saved ids.
+    if (data.variants.some((variant) => variant.image_url !== undefined)) {
+      const saved = await db.from("product_images").select("id,url").eq("product_id", productId);
+      if (saved.error) throw saved.error;
+      for (const [index, variant] of data.variants.entries()) {
+        const variantId = savedVariantIds[index];
+        if (variant.image_url === undefined || !variantId) continue;
+        const imageId = variant.image_url ? (saved.data ?? []).find((image) => image.url === variant.image_url)?.id ?? null : null;
+        const { error } = await db.from("product_variants").update({ image_id: imageId }).eq("id", variantId);
         if (error) throw error;
       }
     }

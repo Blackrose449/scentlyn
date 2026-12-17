@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import { rankOptionsForSearch, scoreProductSearch, variantResultLabel } from "@/lib/product-search";
+import { rankOptionsForSearch, scoreProductSearch } from "@/lib/product-search";
 import { EmptyProducts, ProductCard, SearchOptionCard } from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
 import { getCategoryPage, type StoreProduct } from "@/lib/storefront.functions";
@@ -86,16 +86,13 @@ function CategoryPage(){
 function SearchProductResults({ product, query }: { product: StoreProduct; query: string }) {
   const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4";
   if (!product.variants.length) {
-    return <div className={grid}><SearchOptionCard product={product} option={null} label={null} /></div>;
+    return <div className={grid}><SearchOptionCard product={product} option={null} /></div>;
   }
   const options = rankOptionsForSearch(product, buildOptions(product), query);
   return <section aria-label={product.name}>
     <h2 className="mb-2 truncate font-display text-xl">{product.name}</h2>
     <div className={grid}>
-      {options.map((option) => {
-        const variant = option.variantId ? product.variants.find((item) => item.id === option.variantId) : null;
-        return <SearchOptionCard key={option.id} product={product} option={option} label={variant ? variantResultLabel(variant) : option.label} />;
-      })}
+      {options.map((option) => <SearchOptionCard key={option.id} product={product} option={option} />)}
     </div>
   </section>;
 }

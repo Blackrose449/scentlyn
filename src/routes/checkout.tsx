@@ -1,4 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { cleanVariantLabel } from "@/lib/product-options";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, CreditCard, Loader2, Smartphone, Truck } from "lucide-react";
@@ -329,6 +330,7 @@ function CheckoutPage() {
               <div key={item.key} className="flex justify-between gap-3 text-sm">
                 <span>
                   {item.quantity} × {item.name}
+                  {item.variantLabel ? <span className="block text-xs text-muted-foreground">{cleanVariantLabel(item.variantLabel)}</span> : null}
                 </span>
                 <strong className="shrink-0">{money(item.price * item.quantity)}</strong>
               </div>

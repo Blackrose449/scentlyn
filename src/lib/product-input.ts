@@ -22,6 +22,9 @@ export const productInput = z.object({
     price_override: z.number().min(0).max(10_000_000).nullable(),
     stock_quantity: z.number().int().min(0).max(1_000_000),
     sku: z.string().max(60).nullable(),
+    // Optional so older open editors keep saving: position falls back to list order, photo stays untouched.
+    display_order: z.number().int().min(0).max(999).optional(),
+    image_url: z.string().max(2000).nullable().optional(),
   })).max(60),
   images: z.array(z.object({ id: z.string().uuid().nullable(), url: z.string().min(5).max(2000) })).max(12),
 });

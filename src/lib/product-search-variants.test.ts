@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankOptionsForSearch, rankVariantsForSearch, variantResultLabel } from "./product-search";
+import { rankOptionsForSearch, rankVariantsForSearch } from "./product-search";
 
 const ariel = { name: "Ariel Pods", brand: "Ariel", variants: [
   { id: "a", variant_type: "Pack size", variant_value: "22 washes" },
@@ -13,9 +13,6 @@ test("brand search keeps saved variant order", () => {
 });
 test("variant search puts the named variant first and keeps the others", () => {
   assert.deepEqual(rankVariantsForSearch(ariel, "ariel 50 washes").map((v) => v.id), ["b", "a", "c"]);
-});
-test("variant labels include their type", () => {
-  assert.equal(variantResultLabel({ variant_type: "Pack size", variant_value: "22 washes" }), "Pack size: 22 washes");
 });
 test("search includes the main product option as well as every variant", () => {
   const product = { ...ariel, size_label: "50 washes" };

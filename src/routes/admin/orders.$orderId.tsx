@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cleanVariantLabel } from "@/lib/product-options";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Banknote, Loader2 } from "lucide-react";
@@ -90,7 +91,7 @@ function OrderDetailPage() {
                 <tr key={item.id} className="border-t border-border first:border-t-0">
                   <td className="py-2.5 pr-3">
                     <div className="font-semibold">{item.product_name}</div>
-                    {item.variant_label ? <div className="text-xs text-muted-foreground">{item.variant_label}</div> : null}
+                    {item.variant_label ? <div className="text-xs text-muted-foreground">{cleanVariantLabel(item.variant_label)}</div> : null}
                   </td>
                   <td className="py-2.5 pr-3 text-right">
                     {item.quantity} × {money(Number(item.unit_price))}
