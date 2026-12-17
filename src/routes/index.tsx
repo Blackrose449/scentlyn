@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
     const description = SITE_DESCRIPTION;
     const hero = settingText(loaderData?.settings??{}, "hero_image_url", heroFallback);
     const shareImage = hero.startsWith("https://") ? hero : "https://www.scentlyn.co.ke/scentlyn-home.jpg";
-    return {meta:[{title},{name:"description",content:description},{property:"og:title",content:title},{property:"og:description",content:description},{property:"og:type",content:"website"},{property:"og:image",content:shareImage},{name:"twitter:image",content:shareImage},{name:"twitter:card",content:"summary_large_image"}],links:[{rel:"canonical",href:"/"},{rel:"preload",as:"image",href:hero,fetchPriority:"high"}],scripts:[{type:"application/ld+json",children:JSON.stringify({"@context":"https://schema.org","@type":"Organization",name:"Scentlyn",url:"https://www.scentlyn.co.ke/",logo:"https://www.scentlyn.co.ke/icon-192.png"})}]};
+    return {meta:[{title},{name:"description",content:description},{property:"og:title",content:title},{property:"og:description",content:description},{property:"og:type",content:"website"},{property:"og:image",content:shareImage},{name:"twitter:image",content:shareImage},{name:"twitter:card",content:"summary_large_image"}],links:[{rel:"canonical",href:"/"},{rel:"preload",as:"image",href:hero,fetchPriority:"high"}],scripts:[{type:"application/ld+json",children:JSON.stringify({"@context":"https://schema.org","@type":"Organization",name:"Scentlyn",url:"https://www.scentlyn.co.ke/",logo:"https://www.scentlyn.co.ke/icon-192.png?v=6"})}]};
   },
   component:HomePage,
   errorComponent:()=> <HomeMessage title="We’re refreshing the shelves" body="Please try again in a moment."/>,
